@@ -319,7 +319,7 @@ begin
     with TFIBQuery.Create(Self) do
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.text := 'update payment set Rq_Id = ' + s + ' where Payment_Id = :PAYMENT_ID';
         ParamByName('PAYMENT_ID').Value := dsPayment['PAYMENT_ID'];
         Transaction.StartTransaction;
@@ -327,7 +327,9 @@ begin
         Close;
         Transaction.Commit;
       finally
-        free;
+        if Assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
     dsPayment.Refresh;
   end;
@@ -368,7 +370,7 @@ begin
       with TFIBQuery.Create(Self) do
         try
           Database := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           sql.text := 'execute procedure Set_Prepay(:Customer_Id,:Prepay_Sum)';
           ParamByName('Prepay_Sum').Value := v;
           ParamByName('Customer_Id').Value := FDataSource.DataSet.FieldByName('customer_id').AsInteger;
@@ -379,7 +381,9 @@ begin
           FDataSource.DataSet.Refresh;
           dsPayment.CloseOpen(True);
         finally
-          free;
+          if Assigned(Transaction) then
+            Transaction.Free;
+          Free;
         end;
     end;
   end;
@@ -423,7 +427,7 @@ begin
       begin
         try
           Database := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           sql.text :=
             ' execute block (PAYMENT_ID D_Integer = :PAYMENT_ID, CUSTOMER_ID D_Integer = :CUSTOMER_ID) as begin' +
             ' delete from PREPAY_DETAIL d where d.Ppd_Id = :PAYMENT_ID; ' +
@@ -435,7 +439,9 @@ begin
           Close;
           Transaction.Commit;
         finally
-          free;
+          if Assigned(Transaction) then
+            Transaction.Free;
+          Free;
         end;
       end;
       dsPayment.DataSource.DataSet.Refresh;
@@ -611,7 +617,7 @@ Begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         sql.text := 'select r.RQ_ID from request r where r.RECEIPT = :RECEIPT';
         ParamByName('RECEIPT').Value := dsPayment.FieldByName('PAYMENT_ID').AsString;
         Transaction.StartTransaction;
@@ -624,8 +630,9 @@ Begin
         Close;
         Transaction.Commit;
       finally
-        if assigned(Transaction) then Transaction.Free;
-        free;
+        if Assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
     end;
   end;

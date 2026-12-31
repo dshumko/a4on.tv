@@ -424,22 +424,30 @@ begin
   if query.IsEmpty then
     Exit;
 
-  with dmMain.qRead do
+  with TFIBQuery.Create(Self) do
   begin
-    sql.Text := query;
-    Transaction.StartTransaction;
-    ExecQuery;
+    try
+      DataBase := dmMain.dbTV;
+      Transaction := dmMain.NewReadTransaction;
+      sql.Text := query;
+      Transaction.StartTransaction;
+      ExecQuery;
 
-    if not FieldByName('ip').IsNull then
-      vIp := FieldByName('ip').asString;
+      if not FieldByName('ip').IsNull then
+        vIp := FieldByName('ip').asString;
 
-    if not FieldByName('Name').IsNull then
-      vName := FieldByName('Name').asString;
+      if not FieldByName('Name').IsNull then
+        vName := FieldByName('Name').asString;
 
-    if not FieldByName('Eid').IsNull then
-      vId := FieldByName('Eid').AsInteger;
-    Close;
-    Transaction.Rollback;
+      if not FieldByName('Eid').IsNull then
+        vId := FieldByName('Eid').AsInteger;
+      Close;
+      Transaction.Commit;
+    finally
+      if assigned(Transaction) then
+        Transaction.free;
+      free;
+    end;
   end;
 
   if vId > 0 then
@@ -472,8 +480,8 @@ begin
   with TFIBQuery.Create(Nil) do
   begin
     try
-      Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      DataBase := dmMain.dbTV;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'update or insert into Port (Eid, Port, Con, Con_Id, Con_Port, WID, WLABEL)';
       sql.Add('values (:Eid, :Port, :Con, :Con_Id, :Con_Port, :WID, :WLABEL)');
       sql.Add('matching (Eid, Port)');
@@ -492,6 +500,8 @@ begin
       ExecQuery;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;

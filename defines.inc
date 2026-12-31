@@ -12,9 +12,4 @@
 // штучный учет, можно собрать без него
 {$DEFINE IS_UNIT}
 
-//{$UNDEF EurekaLog}
 
-{$IF CompilerVersion >= 21.0}
-{$WEAKLINKRTTI ON}
-{$RTTI EXPLICIT METHODS([]) PROPERTIES([]) FIELDS([])}
-{$ENDIF}

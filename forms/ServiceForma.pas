@@ -201,7 +201,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select IP from GET_FREE_INET_IP(' + dsService.FieldByName('SERVICE_ID').AsString + ')';
       Transaction.StartTransaction;
       ExecQuery;
@@ -377,7 +377,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select count(*) cnt from subscr_serv s where s.Serv_Id = :SID';
       ParamByName('SID').AsInteger := dsService['SERVICE_ID'];
       Transaction.StartTransaction;

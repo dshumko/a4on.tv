@@ -35,7 +35,7 @@ type
     mmoNotice: TDBMemoEh;
     pmLanPopUp: TPopupMenu;
     actlstLAN: TActionList;
-    ActLanPing: TAction;
+    actLanPing: TAction;
     actLanTelnet: TAction;
     actLanHttp: TAction;
     actParentPing: TAction;
@@ -120,7 +120,7 @@ implementation
 {$R *.dfm}
 
 uses
-  MAIN, AtrCommon, DM, AtrStrUtils, atrCmdUtils,
+  FIBQuery, MAIN, AtrCommon, DM, AtrStrUtils, atrCmdUtils,
   HtmlForma, TelnetForma, System.NetEncoding;
 
 class function TapgEqpmntInfo.GetPageName: string;
@@ -168,75 +168,91 @@ procedure TapgEqpmntInfo.GenerateLANPopUp;
 var
   NewItem: TMenuItem;
   rCursor: TPoint;
+
+  procedure AddActionItem(const AAction: TAction);
+  var
+    Item: TMenuItem;
+  begin
+    if not Assigned(AAction)
+      then Exit;
+    Item := TMenuItem.Create(pmLanPopUp);
+    Item.Action := AAction;
+    pmLanPopUp.Items.Add(Item);
+  end;
+
+  procedure AddCommandItem(const ACaption: string; ATag: Integer);
+  var
+    Item: TMenuItem;
+  begin
+    Item := TMenuItem.Create(pmLanPopUp);
+    Item.Caption := ACaption;
+    Item.Tag := ATag;
+    Item.OnClick := miLanGroupCMDClick;
+    pmLanPopUp.Items.Add(Item);
+  end;
+
+  procedure AddSeparator();
+  var
+    Item: TMenuItem;
+  begin
+    Item := TMenuItem.Create(pmLanPopUp);
+    Item.Caption := '-';
+    pmLanPopUp.Items.Add(Item);
+  end;
+
 begin
-  if FDataSource.DataSet.RecordCount = 0 then
+  if (FDataSource.DataSet = nil) or (FDataSource.DataSet.RecordCount = 0) then
     exit;
+
   pmLanPopUp.Items.Clear;
-  NewItem := TMenuItem.Create(pmLanPopUp);
-  NewItem.Action := ActLanPing;
-  pmLanPopUp.Items.Add(NewItem);
-  NewItem := TMenuItem.Create(pmLanPopUp);
-  NewItem.Action := actLanTelnet;
-  pmLanPopUp.Items.Add(NewItem);
-  NewItem := TMenuItem.Create(pmLanPopUp);
-  NewItem.Action := actLanHttp;
-  pmLanPopUp.Items.Add(NewItem);
-  NewItem := TMenuItem.Create(pmLanPopUp);
-  NewItem.Action := actLanHttpUserLoginIP;
-  pmLanPopUp.Items.Add(NewItem);
-  NewItem := TMenuItem.Create(pmLanPopUp);
-  NewItem.Action := actLanHttpName;
-  pmLanPopUp.Items.Add(NewItem);
+  AddActionItem(actLanPing);
+  AddActionItem(actLanTelnet);
+  AddActionItem(actLanHttp);
+  AddActionItem(actLanHttpUserLoginIP);
+  AddActionItem(actLanHttpName);
 
   if (not dsData.FieldByName('Parent_Id').IsNull) then
   begin
-    NewItem := TMenuItem.Create(pmLanPopUp);
-    NewItem.Caption := '-';
-    pmLanPopUp.Items.Add(NewItem);
-    NewItem := TMenuItem.Create(pmLanPopUp);
-    NewItem.Action := actParentPing;
-    pmLanPopUp.Items.Add(NewItem);
-    NewItem := TMenuItem.Create(pmLanPopUp);
-    NewItem.Action := actParentTelnet;
-    pmLanPopUp.Items.Add(NewItem);
-    NewItem := TMenuItem.Create(pmLanPopUp);
-    NewItem.Action := actParentWeb;
-    pmLanPopUp.Items.Add(NewItem);
+    AddSeparator();
+    AddActionItem(actParentPing);
+    AddActionItem(actParentTelnet);
+    AddActionItem(actParentWeb);
   end;
 
-  if (not dsData.FieldByName('Eq_Group').IsNull) then
-  begin
-    with dmMain.qRead do
+    with TFIBQuery.Create(Self) do
     begin
-      sql.Clear;
-      sql.Add('select ec.ec_id, ec.name, ec.command');
-      sql.Add('from equipment_cmd_grp ec');
-      sql.Add('where ec.in_gui = 1 and (ec.eg_id = :eg_id or ec.eg_id = -1)');
-      sql.Add('order by ec.name');
-      ParamByName('eg_id').AsInteger := dsData.FieldByName('Eq_Group').AsInteger;
-      Transaction.StartTransaction;
-      ExecQuery;
+      try
+        DataBase := dmMain.dbTV;
+        Transaction := dmMain.NewReadTransaction;
+        sql.Clear;
+        sql.Add('select ec.ec_id, ec.name, ec.command from equipment_cmd_grp ec');
+        sql.Add('where ec.in_gui = 1 and (ec.eg_id = :eg_id or ec.eg_id = -1)');
+        sql.Add('order by ec.name');
+        if (not dsData.FieldByName('Eq_Group').IsNull) then
+          ParamByName('eg_id').AsInteger := dsData.FieldByName('Eq_Group').AsInteger
+        else
+          ParamByName('eg_id').AsInteger := -1;
 
-      NewItem := TMenuItem.Create(pmLanPopUp);
-      NewItem.Caption := '-';
-      pmLanPopUp.Items.Add(NewItem);
-
-      while not Eof do
-      begin
-        if ((not FieldByName('ec_id').IsNull) and (not FieldByName('name').IsNull)) Then
+        Transaction.StartTransaction;
+        ExecQuery;
+        if (not Eof) then
+          AddSeparator();
+        while not Eof do
         begin
-          NewItem := TMenuItem.Create(pmLanPopUp);
-          NewItem.Caption := FieldByName('name').asString;
-          NewItem.Tag := FieldByName('ec_id').AsInteger;
-          NewItem.OnClick := miLanGroupCMDClick;
-          pmLanPopUp.Items.Add(NewItem);
+          if ((not FieldByName('ec_id').IsNull) and (not FieldByName('name').IsNull)) then
+            AddCommandItem(FieldByName('name').AsString, FieldByName('ec_id').AsInteger);
+          next;
         end;
-        next;
+
+        Close;
+        Transaction.Commit;
+      finally
+        if assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
-      Close;
-      Transaction.Rollback;
     end;
-  end;
+
 
   if pmLanPopUp.Items.Count > 0 then
   begin
@@ -263,54 +279,62 @@ begin
   scr := Screen.Cursor;
   Screen.Cursor := crHourGlass;
   try
-    with dmMain.qRead do
+    with TFIBQuery.Create(Self) do
     begin
-      sql.Clear;
-      sql.Add('select ec.ec_id, ec.name, ec.command, e.ip, e.mac, e.e_admin, e.e_pass, ec.eol_chrs, e.SYSNAME');
-      sql.Add(', ec.CMD_TYPE, ec.URL, ec.AUT_USER, ec.AUT_PSWD, e.eid, e.PARENT_ID');
-      sql.Add('from equipment e');
-      sql.Add('   inner join equipment_cmd_grp ec on ((ec.eg_id = e.eq_group or ec.eg_id = -1) and ec.ec_id = :ec_id)');
-      sql.Add('where e.eid = :eq_id');
-      ParamByName('ec_id').AsInteger := (Sender as TMenuItem).Tag;
-      ParamByName('eq_id').AsInteger := FDataSource.DataSet.FieldByName('Eid').AsInteger;
-      Transaction.StartTransaction;
-      ExecQuery;
+      try
+        DataBase := dmMain.dbTV;
+        Transaction := dmMain.NewReadTransaction;
+        sql.Clear;
+        sql.Add('select ec.ec_id, ec.name, ec.command, e.ip, e.mac, e.e_admin, e.e_pass, ec.eol_chrs, e.SYSNAME');
+        sql.Add(', ec.CMD_TYPE, ec.URL, ec.AUT_USER, ec.AUT_PSWD, e.eid, e.PARENT_ID');
+        sql.Add('from equipment e');
+        sql.Add('   inner join equipment_cmd_grp ec on ((ec.eg_id = e.eq_group or ec.eg_id = -1) and ec.ec_id = :ec_id)');
+        sql.Add('where e.eid = :eq_id');
+        ParamByName('ec_id').AsInteger := (Sender as TMenuItem).Tag;
+        ParamByName('eq_id').AsInteger := FDataSource.DataSet.FieldByName('Eid').AsInteger;
+        Transaction.StartTransaction;
+        ExecQuery;
 
-      Host := ifThen(not FieldByName('ip').IsNull, FieldByName('ip').asString, '');
-      user := ifThen(not FieldByName('e_admin').IsNull, FieldByName('e_admin').asString, '');
-      pswd := ifThen(not FieldByName('e_pass').IsNull, FieldByName('e_pass').asString, '');
-      URL := ifThen(not FieldByName('URL').IsNull, FieldByName('URL').asString, '');
-      AUT_USER := ifThen(not FieldByName('AUT_USER').IsNull, FieldByName('AUT_USER').asString, '');
-      AUT_PSWD := ifThen(not FieldByName('AUT_PSWD').IsNull, FieldByName('AUT_PSWD').asString, '');
-      H_MAC := ifThen(not FieldByName('mac').IsNull, FieldByName('mac').asString, '');
-      SYSNAME := ifThen(not FieldByName('SYSNAME').IsNull, FieldByName('SYSNAME').asString, '');
-      cmd := ifThen(not FieldByName('command').IsNull, FieldByName('command').asString, '');
-      eid := ifThen(not FieldByName('eid').IsNull, FieldByName('eid').asString, '');
-      pid := ifThen(not FieldByName('PARENT_ID').IsNull, FieldByName('PARENT_ID').asString, '');
+        Host := ifThen(not FieldByName('ip').IsNull, FieldByName('ip').AsString, '');
+        user := ifThen(not FieldByName('e_admin').IsNull, FieldByName('e_admin').AsString, '');
+        pswd := ifThen(not FieldByName('e_pass').IsNull, FieldByName('e_pass').AsString, '');
+        URL := ifThen(not FieldByName('URL').IsNull, FieldByName('URL').AsString, '');
+        AUT_USER := ifThen(not FieldByName('AUT_USER').IsNull, FieldByName('AUT_USER').AsString, '');
+        AUT_PSWD := ifThen(not FieldByName('AUT_PSWD').IsNull, FieldByName('AUT_PSWD').AsString, '');
+        H_MAC := ifThen(not FieldByName('mac').IsNull, FieldByName('mac').AsString, '');
+        SYSNAME := ifThen(not FieldByName('SYSNAME').IsNull, FieldByName('SYSNAME').AsString, '');
+        cmd := ifThen(not FieldByName('command').IsNull, FieldByName('command').AsString, '');
+        eid := ifThen(not FieldByName('eid').IsNull, FieldByName('eid').AsString, '');
+        pid := ifThen(not FieldByName('PARENT_ID').IsNull, FieldByName('PARENT_ID').AsString, '');
 
-      if FieldByName('CMD_TYPE').IsNull then
-        CMD_TYPE := 0
-      else
-        CMD_TYPE := FieldByName('CMD_TYPE').AsInteger;
-
-      if FieldByName('eol_chrs').IsNull then
-        eol_chars := 0
-      else
-      begin
-        if FieldByName('eol_chrs').asString = '\r\n' then
-          eol_chars := 0
-        else if FieldByName('eol_chrs').asString = '\n\r' then
-          eol_chars := 1
-        else if FieldByName('eol_chrs').asString = '\n' then
-          eol_chars := 2
-        else if FieldByName('eol_chrs').asString = '\r' then
-          eol_chars := 3
+        if FieldByName('CMD_TYPE').IsNull then
+          CMD_TYPE := 0
         else
-          eol_chars := 0
-      end;
+          CMD_TYPE := FieldByName('CMD_TYPE').AsInteger;
 
-      Close;
-      Transaction.Rollback;
+        if FieldByName('eol_chrs').IsNull then
+          eol_chars := 0
+        else
+        begin
+          if FieldByName('eol_chrs').AsString = '\r\n' then
+            eol_chars := 0
+          else if FieldByName('eol_chrs').AsString = '\n\r' then
+            eol_chars := 1
+          else if FieldByName('eol_chrs').AsString = '\n' then
+            eol_chars := 2
+          else if FieldByName('eol_chrs').AsString = '\r' then
+            eol_chars := 3
+          else
+            eol_chars := 0
+        end;
+
+        Close;
+        Transaction.Commit;
+      finally
+        if assigned(Transaction) then
+          Transaction.Free;
+        Free;
+      end;
     end;
 
     if cmd <> '' then
@@ -401,7 +425,7 @@ begin
   if srcData.DataSet.FieldByName('Notice').IsNull then
     mmoNotice.Lines.Text := ''
   else
-    mmoNotice.Lines.Text := srcData.DataSet.FieldByName('Notice').asString;
+    mmoNotice.Lines.Text := srcData.DataSet.FieldByName('Notice').AsString;
   FUpdatetNotice := False;
 end;
 
@@ -426,7 +450,7 @@ begin
   if (dsData.FieldByName('IP').IsNull) then
     exit;
 
-  s := 'http://' + dsData.FieldByName('IP').asString;
+  s := 'http://' + dsData.FieldByName('IP').AsString;
   atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'Open', s, '', '', SW_SHOW);
 end;
 
@@ -437,7 +461,7 @@ begin
   if (dsData.FieldByName('NAME').IsNull) then
     exit;
 
-  s := 'http://' + TNetEncoding.URL.Encode(dsData.FieldByName('NAME').asString);
+  s := 'http://' + TNetEncoding.URL.Encode(dsData.FieldByName('NAME').AsString);
   atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'Open', s, '', '', SW_SHOW);
 end;
 
@@ -452,15 +476,15 @@ begin
   lp := '';
   if not dsData.FieldByName('E_ADMIN').IsNull then
   begin
-    lp := dsData.FieldByName('E_ADMIN').asString;
+    lp := dsData.FieldByName('E_ADMIN').AsString;
     if not dsData.FieldByName('E_PASS').IsNull then
-      lp := lp + ':' + dsData.FieldByName('E_PASS').asString;
+      lp := lp + ':' + dsData.FieldByName('E_PASS').AsString;
     lp := lp.Trim + '@';
     if lp = ':@' then
       lp := '';
   end;
 
-  s := 'http://' + lp + dsData.FieldByName('IP').asString;
+  s := 'http://' + lp + dsData.FieldByName('IP').AsString;
 
   atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'Open', s, '', '', SW_SHOW);
 end;
@@ -472,7 +496,7 @@ begin
   if (dsData.FieldByName('IP').IsNull) then
     exit;
 
-  s := dsData.FieldByName('IP').asString;
+  s := dsData.FieldByName('IP').AsString;
   atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'Open', 'cmd', '/K ping ' + s + ' -t', '', SW_SHOW)
 end;
 
@@ -483,7 +507,7 @@ begin
   if (dsData.FieldByName('IP').IsNull) then
     exit;
 
-  s := dsData.FieldByName('IP').asString;
+  s := dsData.FieldByName('IP').AsString;
   atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'Open', 'telnet', s, '', SW_SHOW);
 end;
 
@@ -494,7 +518,7 @@ begin
   if (dsData.FieldByName('P_IP').IsNull) then
     exit;
 
-  s := dsData.FieldByName('P_IP').asString;
+  s := dsData.FieldByName('P_IP').AsString;
   atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'Open', 'cmd', '/K ping ' + s + ' -t', '', SW_SHOW)
 end;
 
@@ -505,7 +529,7 @@ begin
   if (dsData.FieldByName('P_IP').IsNull) then
     exit;
 
-  s := dsData.FieldByName('P_IP').asString;
+  s := dsData.FieldByName('P_IP').AsString;
   atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'Open', 'telnet', s, '', SW_SHOW);
 end;
 
@@ -516,7 +540,7 @@ begin
   if (dsData.FieldByName('P_IP').IsNull) then
     exit;
 
-  s := 'http://' + dsData.FieldByName('P_IP').asString;
+  s := 'http://' + dsData.FieldByName('P_IP').AsString;
   atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'Open', s, '', '', SW_SHOW);
 end;
 

@@ -111,7 +111,7 @@ object CustChannelForm: TCustChannelForm
     ShowHint = True
     TabOrder = 1
     Visible = True
-    EditFormat = 'DD/MM/YYYY'
+    EditFormat = 'DD.MM.YYYY'
   end
   object DBDateTimeEditEh2: TDBDateTimeEditEh
     Left = 184
@@ -126,7 +126,7 @@ object CustChannelForm: TCustChannelForm
     ShowHint = True
     TabOrder = 2
     Visible = True
-    EditFormat = 'DD/MM/YYYY'
+    EditFormat = 'DD.MM.YYYY'
   end
   object DBMemo1: TDBMemo
     Left = 8

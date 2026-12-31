@@ -498,7 +498,7 @@ begin
     with TFIBQuery.Create(Self) do
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.Text := 'update Materials_In_Doc set M_Notice = :Notice where (Id = :Id)';
         ParamByName('NOTICE').value := s;
         ParamByName('ID').value := dsDocMat.FieldByName('ID').AsInteger;
@@ -508,7 +508,9 @@ begin
         Transaction.Commit;
         dsDocMat.Refresh;
       finally
-        free;
+        if Assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
   end;
 end;
@@ -592,12 +594,14 @@ begin
       qCloseDoc.Transaction.StartTransaction;
       try
         qCloseDoc.ExecQuery;
-        if not qCloseDoc.FN('RESULT_TEXT').IsNull then begin
+        if not qCloseDoc.FN('RESULT_TEXT').IsNull then
+        begin
           res_str := qCloseDoc.FN('RESULT_TEXT').AsString;
           qCloseDoc.Close;
           qCloseDoc.Transaction.Rollback;
         end
-        else begin
+        else
+        begin
           qCloseDoc.Close;
           qCloseDoc.Transaction.Commit;
           dsDoc.Refresh;

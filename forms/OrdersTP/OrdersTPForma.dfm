@@ -131,9 +131,11 @@ object OrdersTPForm: TOrdersTPForm
         end
         item
           CellButtons = <>
+          DisplayFormat = ',#.00'
           DynProps = <>
           EditButtons = <>
           FieldName = 'AMOUNT'
+          Footer.DisplayFormat = ',#.00'
           Footer.ValueType = fvtSum
           Footers = <>
           Title.Caption = #1057#1091#1084#1084#1072
@@ -862,7 +864,6 @@ object OrdersTPForm: TOrdersTPForm
   end
   object trReadQ: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'

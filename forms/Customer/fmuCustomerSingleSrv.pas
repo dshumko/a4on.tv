@@ -229,7 +229,7 @@ begin
     with TFIBQuery.Create(Self) do
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.text := 'update SINGLE_SERV set NOTICE = :NOTICE where (SINGLE_SERVICE_ID = :SINGLE_SERVICE_ID)';
         ParamByName('NOTICE').Value := s;
         ParamByName('SINGLE_SERVICE_ID').Value := dsSingleService.FieldByName('SINGLE_SERVICE_ID').AsInteger;
@@ -239,7 +239,9 @@ begin
         Close;
         dsSingleService.Refresh;
       finally
-        free;
+        if assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
   end;
 end;

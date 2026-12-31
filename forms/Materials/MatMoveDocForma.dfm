@@ -889,7 +889,6 @@ object MatMoveDocForm: TMatMoveDocForm
   end
   object trReadDS: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'

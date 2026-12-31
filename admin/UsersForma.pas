@@ -205,7 +205,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'SELECT distinct trim(SEC$USER_NAME) FIO FROM SEC$USERS u where SEC$USER_NAME <> ''SYSDBA''';
         Transaction.StartTransaction;
         ExecQuery;
@@ -230,7 +230,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select WORKER_ID, SURNAME||'' ''||coalesce(FIRSTNAME,'''')||'' ''||coalesce(MIDLENAME,'''') as fio '
         + 'from WORKER where working = 1 and coalesce(IBNAME, '''') = '''' order by 2';
       Transaction.StartTransaction;
@@ -265,7 +265,7 @@ begin
     with TFIBQuery.Create(Nil) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         try
           // tables and views
           SQL.Text := 'select Rdb$Exception_Name from Rdb$Exceptions where Rdb$System_Flag <> 1';
@@ -282,7 +282,7 @@ begin
           Transaction.Free;
         end;
 
-        Transaction := dmMain.GetTransactionForWrite;
+        Transaction := dmMain.NewWriteTransaction;
         try
           ParamCheck := False;
           for I := 0 to grants.Count - 1 do
@@ -321,7 +321,7 @@ begin
         if dmMain.dbTV.ServerMajorVersion >= 3 then
         begin
           DataBase := dmMain.dbTV;
-          Transaction := dmMain.GetTransactionForRead;
+          Transaction := dmMain.NewReadTransaction;
           try
             // tables and views
             SQL.Text := 'select Rdb$Generator_Name NAME from Rdb$Generators where Rdb$System_Flag = 0';
@@ -339,7 +339,7 @@ begin
             Transaction.Free;
           end;
 
-          Transaction := dmMain.GetTransactionForWrite;
+          Transaction := dmMain.NewWriteTransaction;
           try
             ParamCheck := False;
             for I := 0 to grants.Count - 1 do
@@ -356,7 +356,7 @@ begin
         end
         else
         begin
-          Transaction := dmMain.GetTransactionForWrite;
+          Transaction := dmMain.NewWriteTransaction;
           try
             ParamCheck := False;
             Transaction.StartTransaction;
@@ -371,7 +371,7 @@ begin
         end;
 
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         try
           // tables and views
           SQL.Text := 'SELECT V.RDB$RELATION_NAME AS NAME FROM RDB$RELATIONS V ' +
@@ -390,7 +390,7 @@ begin
           Transaction.Free;
         end;
 
-        Transaction := dmMain.GetTransactionForWrite;
+        Transaction := dmMain.NewWriteTransaction;
         try
           ParamCheck := False;
           for I := 0 to grants.Count - 1 do
@@ -425,7 +425,7 @@ begin
     with TFIBQuery.Create(Nil) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         try
           // procedures
           SQL.Text := 'SELECT P.RDB$PROCEDURE_NAME AS NAME FROM RDB$PROCEDURES P' + rsEOL +
@@ -443,7 +443,7 @@ begin
           Transaction.Free;
         end;
 
-        Transaction := dmMain.GetTransactionForWrite;
+        Transaction := dmMain.NewWriteTransaction;
         try
           ParamCheck := False;
           for I := 0 to grants.Count - 1 do
@@ -477,7 +477,7 @@ begin
     with TFIBQuery.Create(Nil) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         try
           // procedures
           SQL.Text := 'SELECT P.RDB$FUNCTION_NAME AS NAME FROM Rdb$Functions P ' +
@@ -495,7 +495,7 @@ begin
           Transaction.Free;
         end;
 
-        Transaction := dmMain.GetTransactionForWrite;
+        Transaction := dmMain.NewWriteTransaction;
         try
           ParamCheck := False;
           for I := 0 to grants.Count - 1 do
@@ -567,7 +567,7 @@ begin
     ' values (:User_Id, :Area_Id) matching(User_Id, Area_Id)';
   qModify.ParamByName('user_id').Value := dsUsers['ID'];
   qModify.ParamByName('area_id').Value := dsA['WA_ID'];
-  qModify.Transaction := dmMain.GetTransactionForWrite;
+  qModify.Transaction := dmMain.NewWriteTransaction;
   try
     qModify.Transaction.StartTransaction;
     qModify.ExecQuery;
@@ -594,7 +594,7 @@ begin
   qModify.SQL.Text := 'delete from sys$user_areas where area_id = :area_id and user_id = :user_id';
   qModify.ParamByName('user_id').Value := dsUsers['ID'];
   qModify.ParamByName('area_id').Value := dsAU['WA_ID'];
-  qModify.Transaction := dmMain.GetTransactionForWrite;
+  qModify.Transaction := dmMain.NewWriteTransaction;
   try
     qModify.Transaction.StartTransaction;
     qModify.ExecQuery;
@@ -855,7 +855,7 @@ begin
         grantProcedures('ROLE_A4USER');
         grantFunctions('ROLE_A4USER');
         qModify.SQL.Text := Format('grant ROLE_A4USER to %s', [u]);
-        qModify.Transaction := dmMain.GetTransactionForWrite;
+        qModify.Transaction := dmMain.NewWriteTransaction;
         try
           qModify.Transaction.StartTransaction;
           qModify.ExecQuery;
@@ -972,7 +972,7 @@ begin
   grantProcedures('ROLE_A4USER');
   grantFunctions('ROLE_A4USER');
   qModify.SQL.Text := Format('GRANT ROLE_A4USER TO %s', [dsUsers['IBNAME']]);
-  qModify.Transaction := dmMain.GetTransactionForWrite;
+  qModify.Transaction := dmMain.NewWriteTransaction;
   try
     qModify.Transaction.StartTransaction;
     qModify.ExecQuery;
@@ -1002,7 +1002,7 @@ begin
   grantProcedures('ROLE_A4USER');
   grantFunctions('ROLE_A4USER');
   dsUsers.First;
-  qModify.Transaction := dmMain.GetTransactionForWrite;
+  qModify.Transaction := dmMain.NewWriteTransaction;
   try
     while not dsUsers.EOF do
     begin
@@ -1070,7 +1070,7 @@ begin
   if (I = 0) then
   begin
     qModify.SQL.Text := 'CREATE ROLE ROLE_A4USER;';
-    qModify.Transaction := dmMain.GetTransactionForWrite;
+    qModify.Transaction := dmMain.NewWriteTransaction;
     try
       qModify.Transaction.StartTransaction;
       qModify.ExecQuery;
@@ -1201,7 +1201,7 @@ begin
               grantFunctions('ROLE_A4USER');
             qModify.SQL.Clear;
             qModify.SQL.Text := Format('grant ROLE_A4USER to %s', [u]);
-            qModify.Transaction := dmMain.GetTransactionForWrite;
+            qModify.Transaction := dmMain.NewWriteTransaction;
             try
               qModify.Transaction.StartTransaction;
               qModify.ExecQuery;
@@ -1271,7 +1271,7 @@ begin
   if not PLG.IsEmpty then
     qModify.SQL.Add(PLG);
 
-  qModify.Transaction := dmMain.GetTransactionForWrite;
+  qModify.Transaction := dmMain.NewWriteTransaction;
   try
     qModify.Transaction.StartTransaction;
     qModify.ExecQuery;

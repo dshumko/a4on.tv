@@ -72,12 +72,14 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := aSQL;
       Transaction.StartTransaction;
       ExecQuery;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;

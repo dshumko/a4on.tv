@@ -1,4 +1,5 @@
 unit MAIN;
+
 {$I defines.inc}
 
 interface
@@ -1212,7 +1213,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.text := 'select coalesce(Lang,0) Lang, Module from Modules where Id_Module = :Id_Module';
 
       ParamByName('Id_Module').AsInteger := (Sender as TMenuItem).Tag;
@@ -1235,7 +1236,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 
@@ -1481,7 +1483,7 @@ begin
     with TFIBQuery.Create(self) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.text := 'EXECUTE PROCEDURE CLOSE_MONTH_PROC(:P_MONTH, null)';
         ParamByName('P_MONTH').AsDate := s + 32;
 
@@ -1490,6 +1492,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
 
@@ -1562,7 +1566,7 @@ begin
     with TFIBQuery.Create(self) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.text := 'EXECUTE PROCEDURE DELETE_MONTH_PROC(:P_MONTH)';
         ParamByName('P_MONTH').AsDate := s;
         Transaction.StartTransaction;
@@ -1570,6 +1574,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     dmMain.GetSettingsValue('ReloadSettingsFromDB');
@@ -1608,13 +1614,15 @@ begin
   with TFIBQuery.Create(self) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.text := 'EXECUTE PROCEDURE INDICES_REBUILD_SELECTIVITY';
       Transaction.StartTransaction;
       ExecQuery;
       Close;
       Transaction.Commit;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   Screen.Cursor := CrDefault;
@@ -2241,7 +2249,7 @@ begin
     with TFIBQuery.Create(self) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.text := 'EXECUTE PROCEDURE CLOSE_PERIOD_PROC(:P_START_MONTH, :P_END_MONTH, null)';
         ParamByName('P_START_MONTH').AsDate := bDate;
         ParamByName('P_END_MONTH').AsDate := eDate;
@@ -2250,8 +2258,9 @@ begin
         ExecQuery;
         Close;
         Transaction.Commit;
-
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     Screen.Cursor := CrDefault;
@@ -2448,7 +2457,7 @@ var
   DateFile, DateUpdate: TDateTime;
   DTF: Extended;
   dstr: string;
-  id: string;
+  ID: string;
 begin
   // Отключено автообновление
   if dmMain.GetIniValue('NOTAUTOUPDATE') = '1' then
@@ -2463,9 +2472,9 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
-      id := ifThen(GetWineAvail, '-110' , '-111');
-      SQL.text := 'SELECT NOTICE FROM BLB_GZIP WHERE BLB_ID = ' + id;
+      Transaction := dmMain.NewReadTransaction;
+      ID := '-111'; // ifThen(GetWineAvail, '-110' , '-111');
+      SQL.text := 'SELECT NOTICE FROM BLB_GZIP WHERE BLB_ID = ' + ID;
       Transaction.StartTransaction;
       ExecQuery;
       if not(fn('NOTICE').IsNull) then
@@ -2473,7 +2482,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 
@@ -2500,7 +2510,7 @@ var
   filename: string;
   dstr: string;
   CR: TCursor;
-  id : String;
+  ID: String;
 begin
   CR := Screen.Cursor;
   Screen.Cursor := CrHourGlass;
@@ -2514,9 +2524,9 @@ begin
       with TFIBQuery.Create(Nil) do
         try
           DataBase := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
-          id := ifThen(GetWineAvail, '-110' , '-111');
-          SQL.text := 'DELETE FROM BLB_GZIP WHERE BLB_ID = ' + id;
+          Transaction := dmMain.NewWriteTransaction;
+          ID := '-111'; // ifThen(GetWineAvail, '-110' , '-111');
+          SQL.text := 'DELETE FROM BLB_GZIP WHERE BLB_ID = ' + ID;
           Transaction.StartTransaction;
           ExecQuery;
           Close;
@@ -2524,7 +2534,7 @@ begin
           SQL.text := 'insert into BLB_GZIP (BLB_ID, BL_NAME, BLB_BODY, NOTICE) ' +
             ' VALUES(:BLB_ID, :BL_NAME, :BLB_BODY, :NOTICE)';
           Transaction.StartTransaction;
-          ParamByName('BLB_ID').AsString := id;
+          ParamByName('BLB_ID').AsString := ID;
           ParamByName('BL_NAME').AsString := ExtractFileName(Application.ExeName);
           ParamByName('NOTICE').AsString := dstr;
           ParamByName('BLB_BODY').LoadFromFile(filename);
@@ -2533,6 +2543,8 @@ begin
           Transaction.Commit;
           DeleteFile(filename);
         finally
+          if Assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
     end;
@@ -2543,7 +2555,7 @@ begin
       with TFIBQuery.Create(Nil) do
         try
           DataBase := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           SQL.text := 'DELETE FROM BLB_GZIP WHERE BLB_ID = -112';
           Transaction.StartTransaction;
           ExecQuery;
@@ -2561,6 +2573,8 @@ begin
           Transaction.Commit;
           DeleteFile(filename);
         finally
+          if Assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
     end;
@@ -2579,7 +2593,7 @@ var
   CR: TCursor;
   i: Int64;
   strm: TFileStream;
-  id : String;
+  ID: String;
 begin
   CR := Screen.Cursor;
   Screen.Cursor := CrHourGlass;
@@ -2593,7 +2607,7 @@ begin
       begin
         try
           DataBase := dmMain.dbTV;
-          Transaction := dmMain.GetTransactionForRead;
+          Transaction := dmMain.NewReadTransaction;
           SQL.text := 'SELECT BLB_BODY FROM BLB_GZIP WHERE BLB_ID = -112';
           Transaction.StartTransaction;
           ExecQuery;
@@ -2601,7 +2615,8 @@ begin
           Close;
           Transaction.Commit;
         finally
-          if assigned(Transaction) then Transaction.Free;
+          if Assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
       end;
@@ -2657,16 +2672,17 @@ begin
       begin
         try
           DataBase := dmMain.dbTV;
-          Transaction := dmMain.GetTransactionForRead;
-          id := ifThen(GetWineAvail, '-110' , '-111');
-          SQL.text := 'SELECT BLB_BODY FROM BLB_GZIP WHERE BLB_ID = ' + id;
+          Transaction := dmMain.NewReadTransaction;
+          ID := '-111'; // ifThen(GetWineAvail, '-110' , '-111');
+          SQL.text := 'SELECT BLB_BODY FROM BLB_GZIP WHERE BLB_ID = ' + ID;
           Transaction.StartTransaction;
           ExecQuery;
           fn('BLB_BODY').SaveToStream(strm);
           Close;
           Transaction.Commit;
         finally
-          if assigned(Transaction) then Transaction.Free;
+          if Assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
       end;
@@ -2828,19 +2844,16 @@ procedure TA4MainForm.CreateReportMenu;
   end;
 
 var
-  tr: TFIBTransaction;
   ri, rp, rf: Integer;
   rn: string;
 begin
 
   with dmMain.qCommon do
   begin
-    tr := Transaction;
     try
-      Transaction := dmMain.trRepRead;
-      SQL.text :=
-        'select ID_REPORT, coalesce(ID_PARENT, 0) ID_PARENT, REPORT_NAME, NO_VISIBLE, LVL, IS_FILE, PATH from Get_All_Reports '
-        + ' order by LVL, IS_FILE, REPORT_NAME';
+      Transaction := dmMain.NewReadTransaction;
+      SQL.text := 'select ID_REPORT, coalesce(ID_PARENT, 0) ID_PARENT, REPORT_NAME, NO_VISIBLE, LVL, IS_FILE, PATH ' +
+        ' from Get_All_Reports order by LVL, IS_FILE, REPORT_NAME';
       Transaction.StartTransaction;
       ExecQuery;
 
@@ -2858,8 +2871,10 @@ begin
       end;
     finally
       Close;
-      Transaction.Rollback;
-      Transaction := tr;
+      // Transaction.Commit;
+      if Assigned(Transaction) then
+        Transaction.Free;
+      Transaction := dmMain.trRepRead;
     end;
   end;
 
@@ -2906,18 +2921,16 @@ procedure TA4MainForm.CreateModulesMenu;
 var
   NewItem: TMenuItem;
   pMenu: TMenuItem;
-  tr: TFIBTransaction;
   n, sn: string;
 begin
   if dmMain.AllowedAction(rght_Modules_Exec) then
   begin
     with dmMain.qCommon do
     begin
-      tr := Transaction;
       try
-        Transaction := dmMain.trRepRead;
+        Transaction := dmMain.NewReadTransaction;
         SQL.text := 'select ID_MODULE, NAME, LANG, NOTICE from GET_MODULES_for_MENU order by name';
-        Transaction.StartTransaction;
+        // Transaction.StartTransaction;
         ExecQuery;
 
         while not EOF do
@@ -2946,8 +2959,10 @@ begin
         end;
       finally
         Close;
-        Transaction.Rollback;
-        Transaction := tr;
+        // Transaction.Commit;
+        if Assigned(Transaction) then
+          Transaction.Free;
+        Transaction := dmMain.trRepRead;
       end;
     end;
 
@@ -3002,13 +3017,15 @@ begin
     with TFIBQuery.Create(self) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.text := 'execute procedure Close_Day_Proc(current_date, null)';
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
 
@@ -3855,7 +3872,7 @@ begin
   with TFIBQuery.Create(self) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Clear;
       SQL.Add('select datediff(DAY, coalesce(u.Pswd_Changed, cast(''2019-07-01'' as timestamp)), localtimestamp) as PE from Sys$User u');
       SQL.Add(Format('where u.Ibname = ''%s''', [dmMain.User]));
@@ -3866,7 +3883,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 

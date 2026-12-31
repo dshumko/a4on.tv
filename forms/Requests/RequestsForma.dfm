@@ -4034,7 +4034,7 @@ object RequestsForm: TRequestsForm
       'rec_version'
       'read_committed')
     TPBMode = tpbDefault
-    Left = 195
-    Top = 335
+    Left = 203
+    Top = 343
   end
 end

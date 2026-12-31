@@ -206,7 +206,7 @@ begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.Text :=
           'execute procedure REQUEST_MATERIALS_RETURN_IUD(null, :RQ_ID, :M_ID, :QUANT, :WH_ID, :NOTICE, 0, :SERIAL, :COST, :PROP)';
         ParamByName('RQ_ID').Value := FRq_Id;
@@ -232,7 +232,9 @@ begin
         Close;
         Result := True;
       finally
-        free;
+        if assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
     end;
   end;

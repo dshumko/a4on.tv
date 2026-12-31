@@ -316,7 +316,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'update Port set WID = null, WLABEL = null where WID = :WID ';
       if not dsEQ.FieldByName('Wlabel').IsNull then
       begin
@@ -328,6 +328,8 @@ begin
       ExecQuery;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -498,7 +500,7 @@ begin
   if dsLink.RecordCount > 0 then
     bm := dsLink.GetBookmark;
   dsLink.CloseOpen(true);
-  if Assigned(bm) then
+  if assigned(bm) then
     dsLink.GotoBookmark(bm);
 end;
 

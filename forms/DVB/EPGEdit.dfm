@@ -176,7 +176,7 @@ object EPGEditEvent: TEPGEditEvent
     ShowHint = True
     TabOrder = 1
     Visible = True
-    EditFormat = 'DD/MM/YYYY'
+    EditFormat = 'DD.MM.YYYY'
   end
   object edStopDate: TDBDateTimeEditEh
     Left = 120

@@ -544,13 +544,15 @@ begin
     dmMain.mtReportsTree.Open;
     dmMain.mtReportsTree.Last;
     dmMain.mtReportsTree.First;
+    dmMain.qCommon.Transaction := dmMain.NewReadTransaction;
     dmMain.qCommon.SQL.Text := 'select fn.full_name from get_fullname_report(:id_report, ''\'') fn';
     try
-      dmMain.qCommon.Prepare;
+      // dmMain.qCommon.Prepare;
       while not dmMain.mtReportsTree.Eof do
       begin
 
         dmMain.qCommon.ParamByName('ID_REPORT').Value := dmMain.mtReportsTree.FieldByName('ID_REPORT').Value;
+        //dmMain.qCommon.Transaction.StartTransaction;
         dmMain.qCommon.ExecQuery;
         FullFileName := StartDir + '\' + dmMain.qCommon.FieldByName('FULL_NAME').AsString;
 
@@ -587,13 +589,17 @@ begin
           else
             MessageDlg(Format(rsFileNotFoundWT, [FullFileName]), mtWarning, [mbOK], 0);
         end;
+  
+        dmMain.qCommon.Close;
+        //dmMain.qCommon.Transaction.Commit;
 
         dmMain.mtReportsTree.Next;
       end;
       if (MessageDlg(Format(rsSaveReportsAsFiles, [StartDir]), mtInformation, [mbYes, mbNo], 0) = mrYes) then
         atrCmdUtils.ShellExecute(Application.MainForm.Handle, 'open', StartDir);
     finally
-      dmMain.qCommon.Close;
+      if assigned(dmMain.qCommon.Transaction) then dmMain.qCommon.Transaction.Free;
+      dmMain.qCommon.Transaction := dmMain.trRepRead;
     end;
   end;
 end;
@@ -608,14 +614,21 @@ begin
     CopyFiles2BD(StartDir, 0);
     // Обновим все отчеты в невидимые если он не в каталоге InMENU
     inRep := -1;
+    
+    dmMain.qCommon.Transaction := dmMain.NewReadTransaction;
+    dmMain.qCommon.SQL.Text := 'select r.id_report from reports r where upper(r.report_name) = ''INMENU''';
     try
-      dmMain.qCommon.SQL.Text := 'select r.id_report from reports r where upper(r.report_name) = ''INMENU''';
+      //dmMain.qCommon.Transaction.StartTransaction;
       dmMain.qCommon.ExecQuery;
       if not dmMain.qCommon.FieldByName('ID_REPORT').IsNull then
         inRep := dmMain.qCommon.FieldByName('ID_REPORT').AsInteger;
-    finally
       dmMain.qCommon.Close;
+      //dmMain.qCommon.Transaction.Commit;
+    finally
+      if assigned(dmMain.qCommon.Transaction) then dmMain.qCommon.Transaction.Free;
+      dmMain.qCommon.Transaction := dmMain.trRepRead;
     end;
+
     if inRep <> -1 then
     begin
       dmMain.Query.SQL.Text := 'execute block as begin';
@@ -656,14 +669,17 @@ begin
         if AnsiUpperCase(ExtractFileExt(sr.Name)) = '.FR3' then
         begin
           // ищем похожий
-          try
+          
             dmMain.qCommon.SQL.Text := 'select r.id_report from reports r ' + 'where r.id_parent = ' +
               IntToStr(id_category) + ' ' + ' and r.report_body is not null' + ' and upper(r.report_name) = upper(''' +
               ChangeFileExt(sr.Name, '') + ''')';
+          try
+            //dmMain.qCommon.Transaction.StartTransaction;
             dmMain.qCommon.ExecQuery;
             ID_REPORT := dmMain.qCommon.FieldByName('ID_REPORT').Value;
           finally
             dmMain.qCommon.Close;
+            //dmMain.qCommon.Transaction.Commit;
           end;
           // отчет вставляем в БД
           if ID_REPORT = NULL then // нет отчета
@@ -700,15 +716,17 @@ begin
       else
       begin // каталоги
         // ищем категорию
-        try
-          dmMain.qCommon.SQL.Text := 'select r.id_report from reports r ' + 'where upper(r.report_name) = upper(''' +
+        dmMain.qCommon.SQL.Text := 'select r.id_report from reports r ' + 'where upper(r.report_name) = upper(''' +
             sr.Name + ''')' + ' and r.report_body is null';
-          if id_category = 0 then // самая начальная категория
-            dmMain.qCommon.SQL.Add('  and ((r.id_parent = 0) or (r.id_parent is null))');
+        if id_category = 0 then // самая начальная категория
+          dmMain.qCommon.SQL.Add('  and ((r.id_parent = 0) or (r.id_parent is null))');
+        try  
+          //dmMain.qCommon.Transaction.StartTransaction;
           dmMain.qCommon.ExecQuery;
           ID_REPORT := dmMain.qCommon.FieldByName('ID_REPORT').Value;
         finally
           dmMain.qCommon.Close;
+          //dmMain.qCommon.Transaction.Commit;
         end;
         (* Не использована mtReportsTree из-за тупой (!!!) ошибки при вставке:
           Can not delete Record if it present in active list. *)

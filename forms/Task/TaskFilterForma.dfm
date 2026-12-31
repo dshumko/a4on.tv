@@ -272,7 +272,7 @@ object TaskFilterForm: TTaskFilterForm
         ShowHint = True
         TabOrder = 2
         Visible = True
-        EditFormat = 'DD/MM/YYYY'
+        EditFormat = 'DD.MM.YYYY'
       end
       object edtPLAN_FROM: TDBDateTimeEditEh
         Left = 81
@@ -287,7 +287,7 @@ object TaskFilterForm: TTaskFilterForm
         ShowHint = True
         TabOrder = 1
         Visible = True
-        EditFormat = 'DD/MM/YYYY'
+        EditFormat = 'DD.MM.YYYY'
       end
       object chkNotClosed: TDBCheckBoxEh
         Left = 8
@@ -316,7 +316,7 @@ object TaskFilterForm: TTaskFilterForm
         ShowHint = True
         TabOrder = 4
         Visible = True
-        EditFormat = 'DD/MM/YYYY'
+        EditFormat = 'DD.MM.YYYY'
       end
       object edtEXEC_FROM: TDBDateTimeEditEh
         Left = 81
@@ -331,7 +331,7 @@ object TaskFilterForm: TTaskFilterForm
         ShowHint = True
         TabOrder = 3
         Visible = True
-        EditFormat = 'DD/MM/YYYY'
+        EditFormat = 'DD.MM.YYYY'
       end
       object edtOBJ_ID: TDBEditEh
         Left = 205

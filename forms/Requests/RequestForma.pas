@@ -1299,7 +1299,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := 'select ban from ibe$Node_Check_Layout(:NODE_ID)';
         ParamByName('NODE_ID').AsInteger := fNodeId;
         Transaction.StartTransaction;
@@ -1312,6 +1312,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -1423,7 +1425,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text :=
           'execute procedure Customer_Contacts_Iu(:Customer_Id, :Cc_Value, :Cc_Type, :Cc_Notice, :Cc_Notify, null)';
         ParamByName('Customer_Id').AsInteger := FCustomerInfo.CUSTOMER_ID;
@@ -1436,6 +1438,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -1500,7 +1504,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := 'execute procedure Set_Flat_Pf(:House_Id, :Flat_No, :Porch_N, :Floor_N)';
         ParamByName('PORCH_N').AsString := EdPorch.Text;
         ParamByName('FLOOR_N').AsString := EdFloor.Text;
@@ -1511,6 +1515,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -2060,7 +2066,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'execute procedure Request_Send_Sms(:Request_Id, null)';
       ParamByName('Request_Id').AsInteger := dsRequest['RQ_ID'];
       Transaction.StartTransaction;
@@ -2069,6 +2075,8 @@ begin
       Transaction.Commit;
       FPhoneSaved := true;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 end;

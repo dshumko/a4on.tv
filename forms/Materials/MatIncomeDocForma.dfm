@@ -1017,7 +1017,6 @@ object MatIncomeDocForm: TMatIncomeDocForm
   end
   object trReadDS: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'
@@ -1041,7 +1040,6 @@ object MatIncomeDocForm: TMatIncomeDocForm
   end
   object trReadQ: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'

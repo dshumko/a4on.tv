@@ -51,7 +51,7 @@ implementation
 
 uses
   System.RegularExpressions, System.DateUtils, System.Math, System.StrUtils,
-   DM, PrjConst, atrCommon, CnBigNumber, FIBQuery;
+  DM, PrjConst, atrCommon, CnBigNumber, FIBQuery;
 
 {$R *.dfm}
 
@@ -223,7 +223,7 @@ begin
       begin
         try
           Database := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           SQL.Clear;
           SQL.Add('insert into EQUIPMENT_DVB (EQ_TYPE, EQ_N, EQ_STATE, EQ_MAN, NOTICE, TEXT_ENCODE)');
           SQL.Add('values (:EQ_TYPE, :EQ_N, :EQ_STATE, :EQ_MAN, :NOTICE, :TEXT_ENCODE)');
@@ -266,6 +266,8 @@ begin
           Transaction.Commit;
           Result := true;
         finally
+          if assigned(Transaction) then
+            Transaction.free;
           free;
         end;
       end;
@@ -356,7 +358,7 @@ begin
       begin
         try
           Database := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           SQL.Text := 'insert into EQUIPMENT_DVB (EQ_TYPE, EQ_N, EQ_STATE, EQ_MAN, NOTICE, TEXT_ENCODE) ' +
             'values (:EQ_TYPE, :EQ_N, :EQ_STATE, :EQ_MAN, :NOTICE, :TEXT_ENCODE)';
           t := cbType.Value;
@@ -385,6 +387,8 @@ begin
           Transaction.Commit;
           Result := true;
         finally
+          if assigned(Transaction) then
+            Transaction.free;
           free;
         end;
       end;

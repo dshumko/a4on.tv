@@ -194,7 +194,8 @@ begin
   cr := Screen.Cursor;
   Screen.Cursor := crSQLWait;
 
-  with TFIBQuery.Create(Nil) do begin
+  with TFIBQuery.Create(Nil) do
+  begin
     try
       DataBase := dmMain.dbTV;
       Transaction := trReadQ;
@@ -271,7 +272,7 @@ begin
     with TFIBQuery.Create(Nil) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         Options := [qoStartTransaction, qoAutoCommit];
         for i := 0 to 7 do
         begin
@@ -286,6 +287,8 @@ begin
           BatchInputRawFile('dvb_' + at[i] + '.exp');
         end;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
 

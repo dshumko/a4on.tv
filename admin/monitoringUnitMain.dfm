@@ -400,7 +400,6 @@ object MonDBForm: TMonDBForm
         Gutter.Font.Style = []
         Gutter.Font.Quality = fqClearTypeNatural
         Gutter.ShowLineNumbers = True
-        Gutter.Bands = <>
         Highlighter = synsqlsyn2
         ReadOnly = True
       end
@@ -451,7 +450,7 @@ object MonDBForm: TMonDBForm
       'FROM MON$ATTACHMENTS MA')
     Transaction = trAttachments
     Database = dmMain.dbTV
-    UpdateTransaction = dmMain.trWriteQ
+    UpdateTransaction = trWriteQ
     AutoCommit = True
     Left = 195
     Top = 141

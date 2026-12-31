@@ -161,6 +161,7 @@ type
     CanCreate: Boolean;
     FHidePersonalData: Boolean;
     FHidePersonalName: Boolean;
+    FHideSurname: Boolean;
     inEditMode: Boolean;
     fStartDate: TDateTime;
     fEndDate: TDateTime;
@@ -377,7 +378,7 @@ begin
   CanCreate := (dmMain.AllowedAction(rght_Messages_add) or dmMain.AllowedAction(rght_Customer_full));
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
-
+  FHideSurname :=  (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
   // права пользователей
   actNew.Visible := CanEdit;
   actDel.Visible := CanEdit;
@@ -402,7 +403,7 @@ end;
 procedure TMessagesForm.dbgMessagesColumns7GetCellParams(Sender: TObject; EditMode: Boolean; Params: TColCellParamsEh);
 begin
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TMessagesForm.dbgMessagesDataGroupGetRowText(Sender: TCustomDBGridEh; GroupDataTreeNode: TGroupDataTreeNodeEh;
@@ -1055,7 +1056,7 @@ begin
   rSMS := TFIBQuery.Create(nil);
   try
     rSMS.DataBase := dmMain.dbTV;
-    rSMS.Transaction := dmMain.GetTransactionForRead;
+    rSMS.Transaction := dmMain.NewReadTransaction;
     rSMS.SQL.Add('select count(m.reciver) as CNT');
     rSMS.SQL.Add(' , sum(iif(char_length(m.Mes_Text) <= 70, 1, iif(char_length(m.Mes_Text) <= 134, 2, ');
     rSMS.SQL.Add

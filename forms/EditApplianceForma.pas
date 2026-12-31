@@ -229,7 +229,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select c.Account_No, a.NAME';
       sql.Add(' from Appliance a left outer join customer c on (a.Own_Id = c.Customer_Id and Own_Type = 0)');
       sql.Add(' where a.SERIAL = :SERIAL');
@@ -265,7 +265,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select c.Account_No, a.NAME';
       sql.Add(' from Appliance a left outer join customer c on (a.Own_Id = c.Customer_Id and Own_Type = 0)');
       sql.Add(' where a.MAC = :MAC');

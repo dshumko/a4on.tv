@@ -659,10 +659,12 @@ begin
   end;
 
   Result := not errors;
-  if Result then begin
-    s := CheckOrderAddons;
-    if s<>'' then begin
-      ShowMessage('Заполните данные для: '+ s);
+  if Result then
+  begin
+    S := CheckOrderAddons;
+    if S <> '' then
+    begin
+      ShowMessage('Заполните данные для: ' + S);
       Result := False;
     end;
   end;
@@ -963,7 +965,7 @@ begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
 
         // если ранее были начисления за это объявление. удалим
         if FOldService <> -1 then
@@ -1008,6 +1010,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.free;
         free;
       end;
     end;
@@ -1179,7 +1183,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'execute procedure Customer_Contacts_Iu(:CID, :CV, :CT, :Notice, :Notify)';
       ParamByName('CId').AsInteger := phone.CustID;
       ParamByName('CV').AsString := phone.Contact;
@@ -1191,6 +1195,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if Assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -1208,7 +1214,7 @@ begin
       while not mtAddons.Eof do
       begin
         if (not mtAddons.FieldByName('dc').IsNull) and (mtAddons['dc'] = 1) then
-        if (mtAddons.FieldByName('qnt').IsNull) or (mtAddons['qnt'] = 0) then
+          if (mtAddons.FieldByName('qnt').IsNull) or (mtAddons['qnt'] = 0) then
             Result := Result + ',' + mtAddons['name'];
         mtAddons.Next;
       end;
@@ -1283,7 +1289,7 @@ begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         sql.Text := 'select Ottp_Type, Fio, Adress, Passport, Phone, Notice, Customer_Id, addons ' +
           ' from Orders_Tp where Otp_Id = :Otp_Id';
         ParamByName('Otp_Id').AsInteger := FromOrder;
@@ -1319,7 +1325,8 @@ begin
         Close;
         Transaction.Commit;
       finally
-        if assigned(Transaction) then Transaction.Free;
+        if Assigned(Transaction) then
+          Transaction.free;
         free;
       end;
     end;

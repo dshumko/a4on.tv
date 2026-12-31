@@ -49,8 +49,11 @@ type
     procedure edDateChange(Sender: TObject);
     procedure edDateExit(Sender: TObject);
     procedure dbgCntColumns9CellButtons0Click(Sender: TObject; var Handled: Boolean);
+    procedure dbgCntGetCellParams(Sender: TObject; Column: TColumnEh; AFont: TFont; var Background: TColor;
+      State: TGridDrawState);
   private
     FNeedWarning: Boolean;
+    procedure SetCurrentValues;
   public
     procedure GetCntIndicators(const iDate: TDate);
   end;
@@ -92,7 +95,6 @@ begin
   begin
     if (not mtCnt.FieldByName('CV').IsNull) then
     begin
-      // if (mtCnt.FieldByName('SCV').IsNull) or (mtCnt['CV'] <> mtCnt['SCV']) then
       // сохраняем в любом случае
       begin
         qrySet.ParamByName('O_Id').AsInteger := mtCnt['PID'];
@@ -131,37 +133,53 @@ begin
 end;
 
 procedure TCountersIndicationForm.btnSetClick(Sender: TObject);
+begin
+  SetCurrentValues;
+end;
+
+procedure TCountersIndicationForm.SetCurrentValues;
 var
   d: Word;
+  pv: Double;
+  cv: Double;
+  inc: Integer;
 begin
   d := DaysInMonth(edDate.Value);
   mtCnt.DisableControls;
   mtCnt.First;
   while not mtCnt.Eof do
   begin
-    mtCnt.Edit;
+    pv := 0;
+    if (not mtCnt.FieldByName('PV').IsNull) then
+      pv := mtCnt['PV'];
+    cv := pv;
 
     if (not mtCnt.FieldByName('A_INC').IsNull) then
     begin
-      if (mtCnt.FieldByName('A_TO').IsNull) //
-        or ((not mtCnt.FieldByName('PV').IsNull) and (mtCnt['A_TO'] > mtCnt['PV'])) //
-      then
-        mtCnt['CV'] := trunc(mtCnt['PV'] + mtCnt['A_INC']);
-    end;
+      // Автоинкремент
+      inc := mtCnt['A_INC'];
 
-    if (mtCnt.FieldByName('CV').IsNull) and (not mtCnt.FieldByName('PCE').IsNull) and
-      (not mtCnt.FieldByName('PV').IsNull) then
-      mtCnt['CV'] := trunc(mtCnt['PV'] + 24 * d * mtCnt['PCE'] / 1000);
+      // до значения
+      if (not mtCnt.FieldByName('A_TO').IsNull) then
+      begin
+        if ((pv + inc) > mtCnt['A_TO']) then
+          inc := mtCnt['A_TO'] - pv
+        else
+          inc := 0;
+      end;
 
-    {
-      if (not mtCnt.FieldByName('NOTICE').IsNull) then
-      mtCnt.FieldByName('NOTICE').Clear;
-      if (not mtCnt.FieldByName('CDATE').IsNull) then
-      mtCnt.FieldByName('CDATE').Clear;
-    }
+      cv := trunc(pv + inc);
+    end
+    else if (not mtCnt.FieldByName('PCE').IsNull) then
+      // по суммарной мощности
+      cv := trunc(pv + 24 * d * mtCnt['PCE'] / 1000);
+
+    mtCnt.Edit;
+    mtCnt['CV'] := cv;
     mtCnt.Post;
     mtCnt.Next;
   end;
+
   mtCnt.First;
   mtCnt.EnableControls;
 end;
@@ -209,6 +227,21 @@ begin
     mtCnt['A_INC'] := k;
     mtCnt['A_TO'] := p;
     mtCnt.Post;
+  end;
+end;
+
+procedure TCountersIndicationForm.dbgCntGetCellParams(Sender: TObject; Column: TColumnEh; AFont: TFont;
+var Background: TColor; State: TGridDrawState);
+begin
+  if ((Column.FieldName = 'CV') or (Column.FieldName = 'A_TO')) then
+  begin
+    if (not mtCnt.FieldByName('A_TO').IsNull) and (not mtCnt.FieldByName('CV').IsNull) then
+    begin
+      if (mtCnt['A_TO'] = mtCnt['CV']) then
+        Background := clYellow
+      else if (mtCnt['CV'] > mtCnt['A_TO']) then
+        Background := clRed;
+    end;
   end;
 end;
 

@@ -8,7 +8,7 @@ uses
   Data.DB,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.Mask, Vcl.DBCtrls, Vcl.StdCtrls,
   DBCtrlsEh, DBLookupEh, FIBDataSet, OkCancel_frame, FIBDatabase, CnErrorProvider, PrjConst,
-  DBGridEh;
+  DBGridEh, CnClasses;
 
 type
   TStreetViewForm = class(TForm)

@@ -670,7 +670,7 @@ object RequestFilterForm: TRequestFilterForm
         ShowHint = True
         TabOrder = 6
         Visible = True
-        EditFormat = 'DD/MM/YYYY HH:NN'
+        EditFormat = 'DD.MM.YYYY HH:NN'
       end
       object dePLANFROM: TDBDateTimeEditEh
         Left = 79
@@ -687,7 +687,7 @@ object RequestFilterForm: TRequestFilterForm
         ShowHint = True
         TabOrder = 5
         Visible = True
-        EditFormat = 'DD/MM/YYYY HH:NN'
+        EditFormat = 'DD.MM.YYYY HH:NN'
       end
       object edTo: TDBNumberEditEh
         Left = 337

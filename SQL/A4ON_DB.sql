@@ -247,7 +247,7 @@ INTEGER
 NOT NULL;
 
 CREATE GENERATOR GEN_ACCOUNT_NO START WITH 0 INCREMENT BY 1;
-SET GENERATOR GEN_ACCOUNT_NO TO 95005;
+SET GENERATOR GEN_ACCOUNT_NO TO 95006;
 
 CREATE GENERATOR GEN_APPLIANCE_UID START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_APPLIANCE_UID TO 19;
@@ -259,7 +259,7 @@ CREATE GENERATOR GEN_CARD_ID START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_CARD_ID TO 0;
 
 CREATE GENERATOR GEN_CUSTOMER_UID START WITH 0 INCREMENT BY 1;
-SET GENERATOR GEN_CUSTOMER_UID TO 9801;
+SET GENERATOR GEN_CUSTOMER_UID TO 9802;
 
 CREATE GENERATOR GEN_DEVICES_ID START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_DEVICES_ID TO 0;
@@ -274,7 +274,7 @@ CREATE GENERATOR GEN_DIGIT_SEQ START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_DIGIT_SEQ TO 1;
 
 CREATE GENERATOR GEN_EPG START WITH 0 INCREMENT BY 1;
-SET GENERATOR GEN_EPG TO 8929;
+SET GENERATOR GEN_EPG TO 18849;
 
 CREATE GENERATOR GEN_EQ_ID START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_EQ_ID TO 91;
@@ -295,19 +295,19 @@ CREATE GENERATOR GEN_MODULE_ID START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_MODULE_ID TO 0;
 
 CREATE GENERATOR GEN_OPERATIONS_UID START WITH 0 INCREMENT BY 1;
-SET GENERATOR GEN_OPERATIONS_UID TO 886829;
+SET GENERATOR GEN_OPERATIONS_UID TO 886856;
 
 CREATE GENERATOR GEN_ORDER_TP START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_ORDER_TP TO 0;
 
 CREATE GENERATOR GEN_PAYMENT START WITH 0 INCREMENT BY 1;
-SET GENERATOR GEN_PAYMENT TO 238527;
+SET GENERATOR GEN_PAYMENT TO 238535;
 
 CREATE GENERATOR GEN_QUEUE START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_QUEUE TO 50001116;
 
 CREATE GENERATOR GEN_REPORT_ID START WITH 0 INCREMENT BY 1;
-SET GENERATOR GEN_REPORT_ID TO 391;
+SET GENERATOR GEN_REPORT_ID TO 392;
 
 CREATE GENERATOR GEN_REQUEST START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_REQUEST TO 15637;
@@ -316,13 +316,13 @@ CREATE GENERATOR GEN_TASK START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_TASK TO 30;
 
 CREATE GENERATOR GEN_UID START WITH 0 INCREMENT BY 1;
-SET GENERATOR GEN_UID TO 29908;
+SET GENERATOR GEN_UID TO 29909;
 
 CREATE GENERATOR GEN_VPN_SESSIONS_ID START WITH 0 INCREMENT BY 1;
 SET GENERATOR GEN_VPN_SESSIONS_ID TO 0;
 
 CREATE GENERATOR G_LOG_ID START WITH 0 INCREMENT BY 1;
-SET GENERATOR G_LOG_ID TO 5063400;
+SET GENERATOR G_LOG_ID TO 5063505;
 
 CREATE GENERATOR MAP_LOG_ID START WITH 0 INCREMENT BY 1;
 SET GENERATOR MAP_LOG_ID TO 0;
@@ -2241,6 +2241,61 @@ END;
 
 
 
+CREATE OR ALTER PROCEDURE GET_EQ_PORTS_INFO (
+    AEID D_INTEGER)
+RETURNS (
+    PORT D_PORT_NS,
+    EID D_INTEGER,
+    CUSTOMER_ID D_INTEGER,
+    CUST_CODE D_VARCHAR20,
+    ACCOUNT_NO D_ACCOUNT_NS,
+    SURNAME D_VARCHAR255,
+    MIDLENAME D_VARCHAR50,
+    INITIALS D_VARCHAR10,
+    PHONE_NO D_VARCHAR50,
+    NOTICE VARCHAR(1000),
+    CUST_STATE_DESCR VARCHAR(500),
+    FLAT_NO VARCHAR(400),
+    DEBT_SUM NUMERIC(18,2),
+    HIS_COLOR VARCHAR(10),
+    STREET_SHORT VARCHAR(5),
+    STREET_NAME VARCHAR(50),
+    HOUSE_NO VARCHAR(80),
+    STREET_ID INTEGER,
+    HOUSE_ID INTEGER,
+    BALANCE NUMERIC(18,2),
+    CONNECTED BIGINT,
+    FLOOR_N VARCHAR(40),
+    PORCH_N VARCHAR(40),
+    LAN_ID INTEGER,
+    IP VARCHAR(15),
+    MAC VARCHAR(18),
+    PT_NAME VARCHAR(500),
+    PS_NAME VARCHAR(500),
+    V_NAME VARCHAR(50),
+    PORT_NOTICE VARCHAR(1000),
+    SPEED INTEGER,
+    WHOSE CHAR(1),
+    CON INTEGER,
+    CON_ID INTEGER,
+    P_STATE INTEGER,
+    COLOR VARCHAR(50),
+    W_NAME VARCHAR(100),
+    WT_NAME VARCHAR(500),
+    WS_NODE VARCHAR(100),
+    WE_NODE VARCHAR(100),
+    WID INTEGER,
+    POINT_S INTEGER,
+    POINT_E INTEGER,
+    IN_USE INTEGER,
+    WLABEL VARCHAR(50))
+AS
+BEGIN
+  SUSPEND;
+END;
+
+
+
 CREATE OR ALTER PROCEDURE GET_ER_PAY_STATISTIC (
     ER_ID D_INTEGER,
     PAY_DATE D_DATE = null)
@@ -3895,8 +3950,8 @@ CREATE OR ALTER PROCEDURE WORKER_IUD (
     NOTICE D_NOTICE,
     WORKING D_SMALLINT,
     IBNAME D_VARCHAR30,
-    LOCKEDOUT D_INTEGER,
-    ALL_AREAS D_SMALLINT)
+    LOCKEDOUT D_INTEGER = null,
+    ALL_AREAS D_SMALLINT = 1)
 AS
 BEGIN
   EXIT;
@@ -5748,13 +5803,13 @@ CREATE TABLE OBJECTS_HISTORY (
     HDATE     D_DATE NOT NULL,
     CVALUE    D_VARCHAR1000,
     DVALUE    D_DATE,
+    NVALUE    D_N18_6,
     NOTICE    D_NOTICE,
     DELETED   D_INTEGER DEFAULT 0,
     ADDED_BY  D_VARCHAR50,
     ADDED_ON  D_DATETIME,
     EDIT_BY   D_VARCHAR50,
-    EDIT_ON   D_DATETIME,
-    NVALUE    D_N18_6
+    EDIT_ON   D_DATETIME
 );
 
 CREATE TABLE OBJECTS_LINKS (
@@ -12187,6 +12242,128 @@ begin
   end
 end;
 
+CREATE OR ALTER TRIGGER TRLOG_HOUSE FOR HOUSE
+ACTIVE AFTER UPDATE OR DELETE POSITION 999
+as
+declare variable oid D_VARCHAR255;
+begin
+  if (UPDATING) then begin
+    oid = substring(new.HOUSE_ID from 1 for 255);
+    if (new.HOUSE_ID is distinct from old.HOUSE_ID) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'HOUSE_ID', old.HOUSE_ID, new.HOUSE_ID);
+    if (new.STREET_ID is distinct from old.STREET_ID) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'STREET_ID', old.STREET_ID, new.STREET_ID);
+    if (new.HOUSE_NO is distinct from old.HOUSE_NO) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'HOUSE_NO', old.HOUSE_NO, new.HOUSE_NO);
+    if (new.Q_FLAT is distinct from old.Q_FLAT) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'Q_FLAT', old.Q_FLAT, new.Q_FLAT);
+    if (new.SUBAREA_ID is distinct from old.SUBAREA_ID) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'SUBAREA_ID', old.SUBAREA_ID, new.SUBAREA_ID);
+    if (new.CHAIRMAN is distinct from old.CHAIRMAN) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'CHAIRMAN', old.CHAIRMAN, new.CHAIRMAN);
+    if (new.CHAIRMAN_PHONE is distinct from old.CHAIRMAN_PHONE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'CHAIRMAN_PHONE', old.CHAIRMAN_PHONE, new.CHAIRMAN_PHONE);
+    if (new.NOTICE is distinct from old.NOTICE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'NOTICE', old.NOTICE, new.NOTICE);
+    if (new.HOUSE_BLB is distinct from old.HOUSE_BLB) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'HOUSE_BLB', old.HOUSE_BLB, new.HOUSE_BLB);
+    if (new.ORG_ID is distinct from old.ORG_ID) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'ORG_ID', old.ORG_ID, new.ORG_ID);
+    if (new.POST_INDEX is distinct from old.POST_INDEX) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'POST_INDEX', old.POST_INDEX, new.POST_INDEX);
+    if (new.MAP_FLATS is distinct from old.MAP_FLATS) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'MAP_FLATS', old.MAP_FLATS, new.MAP_FLATS);
+    if (new.MAP_WIDTH is distinct from old.MAP_WIDTH) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'MAP_WIDTH', old.MAP_WIDTH, new.MAP_WIDTH);
+    if (new.MAP_HEIGHT is distinct from old.MAP_HEIGHT) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'MAP_HEIGHT', old.MAP_HEIGHT, new.MAP_HEIGHT);
+    if (new.HEADEND_ID is distinct from old.HEADEND_ID) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'HEADEND_ID', old.HEADEND_ID, new.HEADEND_ID);
+    if (new.HOUSE_CODE is distinct from old.HOUSE_CODE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'HOUSE_CODE', old.HOUSE_CODE, new.HOUSE_CODE);
+    if (new.EXIST_TV is distinct from old.EXIST_TV) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'EXIST_TV', old.EXIST_TV, new.EXIST_TV);
+    if (new.EXIST_LAN is distinct from old.EXIST_LAN) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'EXIST_LAN', old.EXIST_LAN, new.EXIST_LAN);
+    if (new.EXIST_DTV is distinct from old.EXIST_DTV) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'EXIST_DTV', old.EXIST_DTV, new.EXIST_DTV);
+    if (new.EXIST_VIDEO is distinct from old.EXIST_VIDEO) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'EXIST_VIDEO', old.EXIST_VIDEO, new.EXIST_VIDEO);
+    if (new.EXIST_INTER is distinct from old.EXIST_INTER) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'EXIST_INTER', old.EXIST_INTER, new.EXIST_INTER);
+    if (new.WG_ID is distinct from old.WG_ID) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'WG_ID', old.WG_ID, new.WG_ID);
+    if (new.IN_DATE is distinct from old.IN_DATE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'IN_DATE', old.IN_DATE, new.IN_DATE);
+    if (new.REPAIR_DATE is distinct from old.REPAIR_DATE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'REPAIR_DATE', old.REPAIR_DATE, new.REPAIR_DATE);
+    if (new.LATITUDE is distinct from old.LATITUDE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'LATITUDE', old.LATITUDE, new.LATITUDE);
+    if (new.LONGITUDE is distinct from old.LONGITUDE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'LONGITUDE', old.LONGITUDE, new.LONGITUDE);
+    if (new.TAG is distinct from old.TAG) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'TAG', old.TAG, new.TAG);
+    if (new.TAG_STR is distinct from old.TAG_STR) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'TAG_STR', old.TAG_STR, new.TAG_STR);
+    if (new.ADDED_BY is distinct from old.ADDED_BY) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'ADDED_BY', old.ADDED_BY, new.ADDED_BY);
+    if (new.ADDED_ON is distinct from old.ADDED_ON) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'ADDED_ON', old.ADDED_ON, new.ADDED_ON);
+    if (new.EDIT_BY is distinct from old.EDIT_BY) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'EDIT_BY', old.EDIT_BY, new.EDIT_BY);
+    if (new.EDIT_ON is distinct from old.EDIT_ON) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'U', :oid, 'EDIT_ON', old.EDIT_ON, new.EDIT_ON);
+  end
+  else begin
+    oid = substring(old.HOUSE_ID from 1 for 255);
+    if (not old.HOUSE_ID is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'HOUSE_ID', old.HOUSE_ID, 'DELETE');
+    if (not old.STREET_ID is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'STREET_ID', old.STREET_ID, 'DELETE');
+    if (not old.HOUSE_NO is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'HOUSE_NO', old.HOUSE_NO, 'DELETE');
+    if (not old.Q_FLAT is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'Q_FLAT', old.Q_FLAT, 'DELETE');
+    if (not old.SUBAREA_ID is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'SUBAREA_ID', old.SUBAREA_ID, 'DELETE');
+    if (not old.CHAIRMAN is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'CHAIRMAN', old.CHAIRMAN, 'DELETE');
+    if (not old.CHAIRMAN_PHONE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'CHAIRMAN_PHONE', old.CHAIRMAN_PHONE, 'DELETE');
+    if (not old.NOTICE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'NOTICE', old.NOTICE, 'DELETE');
+    if (not old.HOUSE_BLB is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'HOUSE_BLB', old.HOUSE_BLB, 'DELETE');
+    if (not old.ORG_ID is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'ORG_ID', old.ORG_ID, 'DELETE');
+    if (not old.POST_INDEX is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'POST_INDEX', old.POST_INDEX, 'DELETE');
+    if (not old.MAP_FLATS is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'MAP_FLATS', old.MAP_FLATS, 'DELETE');
+    if (not old.MAP_WIDTH is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'MAP_WIDTH', old.MAP_WIDTH, 'DELETE');
+    if (not old.MAP_HEIGHT is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'MAP_HEIGHT', old.MAP_HEIGHT, 'DELETE');
+    if (not old.HEADEND_ID is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'HEADEND_ID', old.HEADEND_ID, 'DELETE');
+    if (not old.HOUSE_CODE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'HOUSE_CODE', old.HOUSE_CODE, 'DELETE');
+    if (not old.EXIST_TV is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'EXIST_TV', old.EXIST_TV, 'DELETE');
+    if (not old.EXIST_LAN is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'EXIST_LAN', old.EXIST_LAN, 'DELETE');
+    if (not old.EXIST_DTV is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'EXIST_DTV', old.EXIST_DTV, 'DELETE');
+    if (not old.EXIST_VIDEO is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'EXIST_VIDEO', old.EXIST_VIDEO, 'DELETE');
+    if (not old.EXIST_INTER is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'EXIST_INTER', old.EXIST_INTER, 'DELETE');
+    if (not old.WG_ID is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'WG_ID', old.WG_ID, 'DELETE');
+    if (not old.IN_DATE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'IN_DATE', old.IN_DATE, 'DELETE');
+    if (not old.REPAIR_DATE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'REPAIR_DATE', old.REPAIR_DATE, 'DELETE');
+    if (not old.LATITUDE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'LATITUDE', old.LATITUDE, 'DELETE');
+    if (not old.LONGITUDE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'LONGITUDE', old.LONGITUDE, 'DELETE');
+    if (not old.TAG is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'TAG', old.TAG, 'DELETE');
+    if (not old.TAG_STR is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'TAG_STR', old.TAG_STR, 'DELETE');
+    if (not old.ADDED_BY is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'ADDED_BY', old.ADDED_BY, 'DELETE');
+    if (not old.ADDED_ON is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'ADDED_ON', old.ADDED_ON, 'DELETE');
+    if (not old.EDIT_BY is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'EDIT_BY', old.EDIT_BY, 'DELETE');
+    if (not old.EDIT_ON is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSE', 'D', :oid, 'EDIT_ON', old.EDIT_ON, 'DELETE');
+  end
+end;
+
+CREATE OR ALTER TRIGGER TRLOG_HOUSEFLATS FOR HOUSEFLATS
+ACTIVE AFTER UPDATE OR DELETE POSITION 999
+as
+declare variable oid D_VARCHAR255;
+begin
+  if (UPDATING) then begin
+    oid = substring(new.HOUSE_ID||'.'||new.FLAT_NO from 1 for 255);
+    if (new.HOUSE_ID is distinct from old.HOUSE_ID) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'HOUSE_ID', old.HOUSE_ID, new.HOUSE_ID);
+    if (new.FLAT_NO is distinct from old.FLAT_NO) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'FLAT_NO', old.FLAT_NO, new.FLAT_NO);
+    if (new.PORCH_N is distinct from old.PORCH_N) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'PORCH_N', old.PORCH_N, new.PORCH_N);
+    if (new.FLOOR_N is distinct from old.FLOOR_N) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'FLOOR_N', old.FLOOR_N, new.FLOOR_N);
+    if (new.NOTICE is distinct from old.NOTICE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'NOTICE', old.NOTICE, new.NOTICE);
+    if (new.ADDED_BY is distinct from old.ADDED_BY) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'ADDED_BY', old.ADDED_BY, new.ADDED_BY);
+    if (new.ADDED_ON is distinct from old.ADDED_ON) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'ADDED_ON', old.ADDED_ON, new.ADDED_ON);
+    if (new.EDIT_BY is distinct from old.EDIT_BY) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'EDIT_BY', old.EDIT_BY, new.EDIT_BY);
+    if (new.EDIT_ON is distinct from old.EDIT_ON) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'EDIT_ON', old.EDIT_ON, new.EDIT_ON);
+    if (new.FLAT_DIGIT is distinct from old.FLAT_DIGIT) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'FLAT_DIGIT', old.FLAT_DIGIT, new.FLAT_DIGIT);
+    if (new.NAME is distinct from old.NAME) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'NAME', old.NAME, new.NAME);
+    if (new.PHONE is distinct from old.PHONE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'PHONE', old.PHONE, new.PHONE);
+    if (new.STATE is distinct from old.STATE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'STATE', old.STATE, new.STATE);
+    if (new.MOBILE is distinct from old.MOBILE) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'MOBILE', old.MOBILE, new.MOBILE);
+    if (new.OWNER_NAME is distinct from old.OWNER_NAME) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'OWNER_NAME', old.OWNER_NAME, new.OWNER_NAME);
+    if (new.OWNER_DOC is distinct from old.OWNER_DOC) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'U', :oid, 'OWNER_DOC', old.OWNER_DOC, new.OWNER_DOC);
+  end
+  else begin
+    oid = substring(old.HOUSE_ID||'.'||old.FLAT_NO from 1 for 255);
+    if (not old.HOUSE_ID is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'HOUSE_ID', old.HOUSE_ID, 'DELETE');
+    if (not old.FLAT_NO is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'FLAT_NO', old.FLAT_NO, 'DELETE');
+    if (not old.PORCH_N is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'PORCH_N', old.PORCH_N, 'DELETE');
+    if (not old.FLOOR_N is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'FLOOR_N', old.FLOOR_N, 'DELETE');
+    if (not old.NOTICE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'NOTICE', old.NOTICE, 'DELETE');
+    if (not old.ADDED_BY is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'ADDED_BY', old.ADDED_BY, 'DELETE');
+    if (not old.ADDED_ON is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'ADDED_ON', old.ADDED_ON, 'DELETE');
+    if (not old.EDIT_BY is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'EDIT_BY', old.EDIT_BY, 'DELETE');
+    if (not old.EDIT_ON is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'EDIT_ON', old.EDIT_ON, 'DELETE');
+    if (not old.FLAT_DIGIT is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'FLAT_DIGIT', old.FLAT_DIGIT, 'DELETE');
+    if (not old.NAME is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'NAME', old.NAME, 'DELETE');
+    if (not old.PHONE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'PHONE', old.PHONE, 'DELETE');
+    if (not old.STATE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'STATE', old.STATE, 'DELETE');
+    if (not old.MOBILE is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'MOBILE', old.MOBILE, 'DELETE');
+    if (not old.OWNER_NAME is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'OWNER_NAME', old.OWNER_NAME, 'DELETE');
+    if (not old.OWNER_DOC is null) then insert into CHANGELOG (LOG_GROUP, ACT, OBJECT_ID, PARAM, VALUE_BEFORE, VALUE_AFTER) values ('HOUSEFLATS', 'D', :oid, 'OWNER_DOC', old.OWNER_DOC, 'DELETE');
+  end
+end;
+
 CREATE OR ALTER TRIGGER TRLOG_MESSAGES FOR MESSAGES
 ACTIVE AFTER UPDATE OR DELETE POSITION 999
 as
@@ -12958,16 +13135,15 @@ CREATE OR ALTER TRIGGER WORKER_AIU0 FOR WORKER
 ACTIVE AFTER INSERT OR UPDATE POSITION 0
 as
 begin
-  if ((new.WORKING is distinct from old.Working) and (coalesce(new.Ibname, '') <> '') and (new.WORKING = 0)) then begin
-    update Sys$User
-    set Lockedout = 1
-    where Ibname = new.Ibname;
-  end
-  if ((old.Ibname is distinct from new.Ibname) and (coalesce(old.Ibname, '') <> '')) then begin
+  if ((old.Ibname is distinct from new.Ibname) and (coalesce(old.Ibname, '') <> '')) then
     update Sys$User
     set Lockedout = 1
     where Ibname = old.Ibname;
-  end
+
+  if (coalesce(new.Ibname, '') <> '') then
+    update Sys$User
+    set Lockedout = iif(coalesce(new.Working, 1) = 1, 0, 1)
+    where Ibname = new.Ibname;
 end;
 
 CREATE OR ALTER TRIGGER WORKER_BI0 FOR WORKER
@@ -14218,7 +14394,8 @@ begin
   set REQ_RESULT = :aRESULT,
       RQ_EXEC_TIME = :aEXEC_TIME,
       RQ_DEFECT = :aDEFECT
-  where RQ_ID = :AREQUEST_ID;
+  where RQ_ID = :AREQUEST_ID
+        and RQ_EXEC_TIME is null;
 end;
 
 
@@ -21697,15 +21874,13 @@ begin
   DT = Month_First_Day(coalesce(:DT, current_date));
 
   for select
-          O.O_ID
-        , O.O_NAME
-        , O.O_DIMENSION ECOUNTER
-        , O.O_TYPE
+          O.O_ID, O.O_NAME, O.O_DIMENSION ECOUNTER, O.O_TYPE
         from OBJECTS O
         where O.O_TYPE = 76
               and O.O_DELETED = 0
               and trim(coalesce(O.O_DIMENSION, '')) <> ''
-              and ((:EP is null) or (O.O_Id = :EP))
+              and ((:EP is null)
+                or (O.O_Id = :EP))
         order by O.O_NAME
       into :O_ID, :O_NAME, :ECOUNTER, :O_TYPE
   do begin
@@ -21715,6 +21890,11 @@ begin
     PNOTICE = null;
     CDATE = null;
     PDATE = null;
+    PV = null;
+    CV = null;
+    PCE = null;
+    PCE_FACT = null;
+
     select
         sum(N.PCE)
       from NODES N
@@ -21730,10 +21910,7 @@ begin
     into :PCE_FACT;
 
     select first 1
-        OH.NVALUE
-      , OH.Notice
-      , OH.Dvalue
-      , oh.Cvalue
+        OH.NVALUE, OH.Notice, OH.Dvalue, oh.Cvalue
       from OBJECTS_HISTORY OH
       where OH.O_ID = :O_ID
             and OH.O_TYPE = :O_TYPE
@@ -21744,10 +21921,7 @@ begin
     into :PV, :PNOTICE, :PDATE, :PJSON;
 
     select first 1
-        OH.NVALUE
-      , OH.NOTICE
-      , OH.Dvalue
-      , oh.Cvalue
+        OH.NVALUE, OH.NOTICE, OH.Dvalue, oh.Cvalue
       from OBJECTS_HISTORY OH
       where OH.O_ID = :O_ID
             and OH.O_TYPE = :O_TYPE
@@ -21756,11 +21930,17 @@ begin
             and OH.HDATE < dateadd(month, 1, :DT)
       order by OH.HDATE
     into :CV, :NOTICE, :CDATE, :JSON;
+    -- если текущего значения еще нет, то возьмем предидущий месяц
+    if (CV is null) then begin
+      NOTICE = coalesce(NOTICE, PNOTICE);
+      CDATE = coalesce(CDATE, PDATE);
+      JSON = coalesce(JSON, PJSON, '');
+    end
+    else begin
+      NOTICE = coalesce(NOTICE, '');
+      JSON = coalesce(JSON, '');
+    end
 
-    NOTICE = coalesce(NOTICE, PNOTICE);
-    CDATE = coalesce(CDATE, PDATE);
-
-    JSON = coalesce(JSON, PJSON, '');
     PJSON = Get_Json_Value(Json, 'INC');
     if (PJSON <> '') then
       A_INC = PJSON;
@@ -22757,6 +22937,122 @@ begin
     end
   end
 
+end;
+
+
+CREATE OR ALTER PROCEDURE GET_EQ_PORTS_INFO (
+    AEID D_INTEGER)
+RETURNS (
+    PORT D_PORT_NS,
+    EID D_INTEGER,
+    CUSTOMER_ID D_INTEGER,
+    CUST_CODE D_VARCHAR20,
+    ACCOUNT_NO D_ACCOUNT_NS,
+    SURNAME D_VARCHAR255,
+    MIDLENAME D_VARCHAR50,
+    INITIALS D_VARCHAR10,
+    PHONE_NO D_VARCHAR50,
+    NOTICE VARCHAR(1000),
+    CUST_STATE_DESCR VARCHAR(500),
+    FLAT_NO VARCHAR(400),
+    DEBT_SUM NUMERIC(18,2),
+    HIS_COLOR VARCHAR(10),
+    STREET_SHORT VARCHAR(5),
+    STREET_NAME VARCHAR(50),
+    HOUSE_NO VARCHAR(80),
+    STREET_ID INTEGER,
+    HOUSE_ID INTEGER,
+    BALANCE NUMERIC(18,2),
+    CONNECTED BIGINT,
+    FLOOR_N VARCHAR(40),
+    PORCH_N VARCHAR(40),
+    LAN_ID INTEGER,
+    IP VARCHAR(15),
+    MAC VARCHAR(18),
+    PT_NAME VARCHAR(500),
+    PS_NAME VARCHAR(500),
+    V_NAME VARCHAR(50),
+    PORT_NOTICE VARCHAR(1000),
+    SPEED INTEGER,
+    WHOSE CHAR(1),
+    CON INTEGER,
+    CON_ID INTEGER,
+    P_STATE INTEGER,
+    COLOR VARCHAR(50),
+    W_NAME VARCHAR(100),
+    WT_NAME VARCHAR(500),
+    WS_NODE VARCHAR(100),
+    WE_NODE VARCHAR(100),
+    WID INTEGER,
+    POINT_S INTEGER,
+    POINT_E INTEGER,
+    IN_USE INTEGER,
+    WLABEL VARCHAR(50))
+AS
+begin
+  for select
+          a.port, a.EID, c.CUSTOMER_ID, c.CUST_CODE, coalesce(c.ACCOUNT_NO, iif(p.Con = 0, 'обор-е', null)) ACCOUNT_NO, coalesce(c.SURNAME, e.Name) surname, c.MIDLENAME, c.INITIALS, c.PHONE_NO, c.NOTICE, c.CUST_STATE_DESCR, c.FLAT_NO, c.DEBT_SUM, c.HIS_COLOR, s.street_short, S.Street_Name, H.House_No, h.Street_ID, c.HOUSE_ID, -1 * c.debt_sum as BALANCE,
+          (select
+               count(*)
+             from SUBSCR_SERV ss
+             where ss.CUSTOMER_ID = c.CUSTOMER_ID
+                   and ss.STATE_SGN = 1) as connected, f.FLOOR_N, f.PORCH_N, t.LAN_ID, t.ip, t.mac, pt.O_Name PT_NAME, ps.O_Name PS_NAME, v.Name V_NAME, p.Notice PORT_NOTICE, p.SPEED,
+          case p.Con
+            when 0 then 'О'
+            when 1 then 'А'
+            else ''
+          end whose,
+          p.Con, p.Con_Id, p.P_State, coalesce(c.HIS_COLOR, o.O_DIMENSION) as COLOR, w.Name W_NAME, wt.O_Name WT_NAME, sn.Name WS_NODE, en.Name WE_NODE, w.Wid, w.Point_S, w.Point_E, iif((not c.ACCOUNT_NO is null), 1, iif(p.Con = 0, 1, 0)) IN_USE, p.WLABEL
+        from (select distinct
+                  Eid, port
+                from (select
+                          Eid, port
+                        from port
+                        where Eid = :aEID
+                      union
+                      select
+                          EQ_ID EID, Port
+                        from tv_lan
+                        where EQ_ID = :aEID
+                              and coalesce(Port, '') <> '')) a
+             left outer join port p on (p.Eid = a.EID and p.Port = a.port)
+             left outer join tv_lan t on (t.Eq_Id = a.Eid and t.Port = a.Port)
+             left outer join CUSTOMER C on (t.customer_id = c.customer_id)
+             left outer join equipment e on (e.Eid = p.Con_Id and p.Con = 0)
+             left outer join objects o on (e.eq_group = o.o_id and o.O_TYPE = 7)
+             left outer join HOUSE H on (((not C.HOUSE_ID is null) and C.HOUSE_ID = H.HOUSE_ID) or (not(e.House_Id is null) and e.HOUSE_ID = H.HOUSE_ID))
+             left outer join STREET S on (H.STREET_ID = S.STREET_ID)
+             left outer join Houseflats f on (f.House_Id = c.House_Id and f.Flat_No = c.Flat_No)
+             left outer join objects pt on (p.P_Type = pt.O_Id and pt.O_Type = 57)
+             left outer join objects ps on (p.P_State = ps.O_Id and ps.O_Type = 60)
+             left outer join vlans v on (v.V_Id = p.Vlan_Id)
+             left outer join Wire w on (w.Wid = p.Wid)
+             left outer join OBJECTS wt on (w.WTYPE = wt.O_ID and wt.O_TYPE = 56)
+             left outer join NODEs sn on (sn.Node_Id = w.Point_S)
+             left outer join NODEs en on (en.Node_Id = w.Point_E)
+        where a.EID = :aEID
+      union
+      select
+          null port, t.Eq_Id EID, c.CUSTOMER_ID CUSTOMER_ID, c.CUST_CODE CUST_CODE, c.ACCOUNT_NO ACCOUNT_NO, c.Surname surname, c.MIDLENAME MIDLENAME, c.INITIALS INITIALS, c.PHONE_NO PHONE_NO, c.NOTICE NOTICE, c.CUST_STATE_DESCR CUST_STATE_DESCR, c.FLAT_NO FLAT_NO, c.DEBT_SUM DEBT_SUM, c.HIS_COLOR HIS_COLOR, s.street_short street_short, S.Street_Name Street_Name, H.House_No House_No, h.Street_ID Street_ID, c.HOUSE_ID HOUSE_ID, -1 * c.debt_sum as BALANCE,
+          (select
+               count(*)
+             from SUBSCR_SERV ss
+             where ss.CUSTOMER_ID = c.CUSTOMER_ID
+                   and ss.STATE_SGN = 1) as connected, f.Floor_N FLOOR_N, f.Porch_N PORCH_N, t.Lan_Id LAN_ID, t.Ip ip, t.Mac mac, null PT_NAME, null PS_NAME, v.Name V_NAME, null PORT_NOTICE, null SPEED, null whose, null Con, null Con_Id, null P_State, c.His_Color COLOR, null W_NAME, null WT_NAME, null WS_NODE, null WE_NODE, null Wid, null Point_S, null Point_E, null IN_USE, null WLABEL
+        from tv_lan t
+             left outer join CUSTOMER C on (t.customer_id = c.customer_id)
+             left outer join HOUSE H on (C.HOUSE_ID = H.HOUSE_ID)
+             left outer join STREET S on (H.STREET_ID = S.STREET_ID)
+             left outer join vlans v on (v.V_Id = t.Vlan_Id)
+             left outer join Houseflats f on (f.House_Id = c.House_Id and f.Flat_No = c.Flat_No)
+
+        where t.Eq_Id = :aEID
+              and t.Port is null
+        order by 1
+      into :PORT, :EID, :CUSTOMER_ID, :CUST_CODE, :ACCOUNT_NO, :SURNAME, :MIDLENAME, :INITIALS, :PHONE_NO, :NOTICE, :CUST_STATE_DESCR, :FLAT_NO, :DEBT_SUM, :HIS_COLOR, :STREET_SHORT, :STREET_NAME, :HOUSE_NO, :STREET_ID, :HOUSE_ID, :BALANCE, :CONNECTED, :FLOOR_N, :PORCH_N, :LAN_ID, :IP, :MAC, :PT_NAME, :PS_NAME, :V_NAME, :PORT_NOTICE, :SPEED, :WHOSE, :CON, :CON_ID, :P_STATE, :COLOR, :W_NAME, :WT_NAME, :WS_NODE, :WE_NODE, :WID, :POINT_S, :POINT_E, :IN_USE, :WLABEL
+  do begin
+    suspend;
+  end
 end;
 
 
@@ -27443,7 +27739,7 @@ begin
             STATE_DATE = :P_DATE,
             STATE_SRV = :P_ACTSERVICE
         where SUBSCR_SERV_ID = :P_SUBSCR_SERV_ID;
-
+        Result = 1;
       end
       else
         Result = -1; -- E_WRONG_DATE;
@@ -27477,6 +27773,7 @@ begin
             STATE_DATE = :P_DATE,
             STATE_SRV = :P_ACTSERVICE
         where SUBSCR_SERV_ID = :P_SUBSCR_SERV_ID;
+        Result = 1;
       end
       else begin
         /* проверим, может отключена позднее чем текущее отключение. если да. то сменим на текущее */
@@ -27486,7 +27783,6 @@ begin
           where SH.SUBSCR_SERV_ID = :P_SUBSCR_SERV_ID
         into :FROMD;
         if (not FROMD is null) then begin
-
           if (FROMD > P_DATE) then begin
             -- найдему услугу отключения и удалим ее.
             H_ID = null;
@@ -27521,7 +27817,7 @@ begin
                 STATE_DATE = :P_DATE,
                 STATE_SRV = :P_ACTSERVICE
             where SUBSCR_SERV_ID = :P_SUBSCR_SERV_ID;
-
+            Result = 1;
           end
         end
       end
@@ -27564,6 +27860,7 @@ begin
 
       insert into SUBSCR_HIST (SUBSCR_HIST_ID, CUSTOMER_ID, SERV_ID, SUBSCR_SERV_ID, DATE_FROM, DATE_TO, ACT_SERV_ID, DISACT_SERV_ID, WORKER_ON, REQ_ON, CONTRACT, CONTRACT_DATE)
       values (:H_ID, :P_CUSTOMER_ID, :ID, :P_SUBSCR_SERV_ID, :P_DATE, '2100-01-01', :P_ACTSERVICE, -1, :P_WORKER, :RQ_ID, :vCONTRACT, :vCONTRACT_DATE);
+      Result = 1;
     end
     else
       result = -2; -- E_WRONG_ONDATE;
@@ -27604,6 +27901,7 @@ begin
       execute procedure DIGITAL_EVENT(:D_ACT, :P_CUSTOMER_ID, null, :ID, :ACT_TIMESTAMP, null);
     end
   end
+  SUSPEND;
 end;
 
 
@@ -30761,17 +31059,12 @@ CREATE OR ALTER PROCEDURE WORKER_IUD (
     NOTICE D_NOTICE,
     WORKING D_SMALLINT,
     IBNAME D_VARCHAR30,
-    LOCKEDOUT D_INTEGER,
-    ALL_AREAS D_SMALLINT)
+    LOCKEDOUT D_INTEGER = null,
+    ALL_AREAS D_SMALLINT = 1)
 AS
 begin
-  if (WORKING is null) then
-    WORKING = 1;
-
-  if ((lockedout is null)
-      or
-      (WORKING = 0)) then
-    lockedout = 1;
+  WORKING = coalesce(WORKING, 1);
+  WORKING = iif(WORKING in (1, 0), WORKING, 1);
 
   if (operation = 1) --  добавим
   then begin
@@ -30787,7 +31080,7 @@ begin
     end
     if (IBNAME is not null) then
       update or insert into Sys$User (Id, Ibname, Lockedout, All_Areas)
-      values (:worker_id, :Ibname, :Lockedout, :All_Areas)
+      values (:worker_id, :Ibname, iif(:WORKING = 1, 0, 1), :All_Areas)
       matching (Ibname);
   end
 
@@ -30804,23 +31097,19 @@ begin
     where (worker_id = :worker_id);
 
     if (IBNAME is not null) then begin
-      update or insert into Sys$User (Ibname, Lockedout, All_Areas)
-      values (:Ibname, :Lockedout, :All_Areas)
-      matching (Ibname);
+      update Sys$User
+      set Lockedout = iif(:WORKING = 1, 0, 1),
+          All_Areas = :All_Areas
+      where Ibname = :Ibname;
     end
   end
 
   if (operation = 3) --  удалим
   then begin
-    if ((worker_id is null) and (not Ibname is null)) then
-      delete from sys$user
-          where Ibname = :Ibname;
-    else begin
-      delete from worker
-          where worker_id = :worker_id;
-      delete from sys$user
-          where id = :worker_id;
-    end
+    delete from worker
+        where worker_id = :worker_id;
+    delete from sys$user
+        where id = :ibname;
   end
 end;
 
@@ -33423,6 +33712,9 @@ COMMENT ON PROCEDURE GET_EPG IS
 COMMENT ON PROCEDURE GET_EPG_APART IS 
 'Выборка EPG раздельно по всем полям';
 
+COMMENT ON PROCEDURE GET_EQ_PORTS_INFO IS 
+'Вывод информации по портам оборудования';
+
 COMMENT ON PROCEDURE GET_ER_PAY_STATISTIC IS 
 'Вывод статистики по получателям оплаты электроэнергии';
 
@@ -35622,7 +35914,7 @@ COMMENT ON COLUMN OBJECTS_HISTORY.NVALUE IS
 'Цифровое значение';
 
 COMMENT ON COLUMN OBJECTS_HISTORY.O_ID IS
-'ссылка на талицу OBJECTS';
+'id объекта. зависит от типа хранимого значения';
 
 COMMENT ON COLUMN OBJECTS_HISTORY.O_TYPE IS
 'ссылка на талицу OBJECTS';

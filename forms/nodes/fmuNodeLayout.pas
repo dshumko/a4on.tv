@@ -112,7 +112,7 @@ begin
       begin
         try
           DataBase := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           SQL.Text := 'insert into Node_Layout (Node_Id, Notice, Srv_Type, Mat_Qnt, Cust_Qnt, Mat_Id_List, Mat_Req)';
           SQL.Add('select :new_Id, Notice, Srv_Type, Mat_Qnt, Cust_Qnt, Mat_Id_List, Mat_Req from Node_Layout where Node_Id = :OLD_ID');
           ParamByName('new_Id').AsInteger := FDataSource.DataSet['NODE_ID'];
@@ -121,6 +121,7 @@ begin
           ExecQuery;
           Transaction.Commit;
         finally
+          if assigned(Transaction) then Transaction.Free;
           free;
         end;
       end;

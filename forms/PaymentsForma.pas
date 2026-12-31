@@ -132,6 +132,7 @@ type
     FOnlyTheir: Boolean;
     FHidePersonalData: Boolean;
     FHidePersonalName: Boolean;
+    FHideSurname: Boolean;
     FShowLCPS: Boolean;
     procedure SetPaymentsFilter;
   public
@@ -346,6 +347,8 @@ begin
   FullAccess := dmMain.AllowedAction(rght_Pays_full);
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
+  FHideSurname :=  (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
+
   vSF := dmMain.AllowedAction(rght_Pays_add) or FTodayOnly; // добавление
   actPayDocNew.Visible := (vSF or FullAccess);
   actPayDocEdit.Visible := (vSF or FullAccess);
@@ -399,7 +402,7 @@ end;
 procedure TPaymentsForm.dbgPaymentsColumns2GetCellParams(Sender: TObject; EditMode: Boolean; Params: TColCellParamsEh);
 begin
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TPaymentsForm.dbgPaymentsDataGroupGetRowText(Sender: TCustomDBGridEh; GroupDataTreeNode: TGroupDataTreeNodeEh;

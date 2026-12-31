@@ -97,6 +97,7 @@ type
     // режим отображения абонентов -1 - режим отключен 0 - все 1 - скрыть абонентов
     FRightsList: TStringList;
     FHidePersonalData: Boolean;
+    FHideSurname: Boolean;
     FHidePersonalName: Boolean;
     FUserGroups: TStringList;
     FSettingsList: TStringList;
@@ -215,7 +216,7 @@ type
     function GetSingleSqlResult(const vSql: string): Variant;
     function GET_ID_REPORT_BY_PATH(PATH: string): Integer;
     procedure GlobalInitReport(Report: TfrxReport);
-    procedure LoadWeekFromA4onTV(const FileName: String);
+    procedure LoadWeekFromA4onTV(const FileName: String; const UseProxy: Boolean = True);
     procedure LoadChannelsFromA4onTV(const FileName: String);
     procedure SaveKLAndSelectEnglish;
     procedure RestoreKL;
@@ -224,8 +225,8 @@ type
     procedure ProceedTask(const EventName: String);
     function IpInfo(const ip: String; const vlan_id: Integer = -1): String;
     procedure RefreshCompanyData;
-    function GetTransactionForRead: TFIBTransaction;
-    function GetTransactionForWrite: TFIBTransaction;
+    function NewReadTransaction: TFIBTransaction;
+    function NewWriteTransaction: TFIBTransaction;
   end;
 
 var
@@ -344,8 +345,11 @@ begin
     frxDesigner := TfrxDesigner.Create(self);
     frxDesigner.OnShow := frxDesignerShow;
   end;
+
   FHidePersonalData := dmMain.AllowedAction(rght_Customer_PersonalData);
   FHidePersonalName := dmMain.AllowedAction(rght_Customer_PersonalName);
+  FHideSurname := (GetSettingsValue('HIDE_SURNAME') = '1');
+
   // пароль для работы с кассой или из настроек или из базы
   CPSWD := GetIniValue('CASHBOXPSWD');
   if CPSWD <> '' then
@@ -453,7 +457,7 @@ begin
       if not dsFindCN.FN('D_Tarif').IsNull then
         Tarif_Day := dsFindCN.FN('D_Tarif').AsCurrency;
       if (isJur = 0) and (FHidePersonalData or FHidePersonalName) then
-        FIO := HideFullName(FIO, FHidePersonalData, FHidePersonalName);
+        FIO := HideFullName(FIO, FHidePersonalData, FHidePersonalName, FHideSurname);
     end;
   end;
   dsFindCN.Close;
@@ -639,7 +643,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewReadTransaction;
       SQL.text :=
         'select w.surname||'' ''||Coalesce(w.firstname,'''')||'' ''||Coalesce(w.midlename,'''')||'' '' as FIO from worker w where w.ibname = CURRENT_USER';
       Transaction.StartTransaction;
@@ -650,6 +654,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction)
+      then Transaction.Free;
       Free;
     end;
   Result := s;
@@ -668,7 +674,7 @@ begin
     begin
       try
         Database := dbTV;
-        Transaction := trReadQ;
+        Transaction := NewReadTransaction;
         SQL.text := 'select coalesce(u.LOCKEDOUT, 0) as LOCKEDOUT';
         SQL.Add(', coalesce(w.Surname || coalesce('' '' || w.Firstname || coalesce('' '' || w.Midlename, ''''), ''''), u.IBNAME) FIO');
         SQL.Add('from sys$user u left outer join Worker W on (u.Ibname = w.Ibname)');
@@ -681,6 +687,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+              if assigned(Transaction)
+      then Transaction.Free;
         Free;
       end;
     end;
@@ -705,7 +713,7 @@ begin
   begin
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewReadTransaction;
       SQL.Clear;
       SQL.Add('select distinct coalesce(gr.Right_Id, -999) Right_Id                 ');
       SQL.Add('  from sys$user u                                                    ');
@@ -727,6 +735,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+            if assigned(Transaction)
+      then Transaction.Free;
       Free;
     end;
   end;
@@ -736,7 +746,7 @@ begin
   begin
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewReadTransaction;
       SQL.Clear;
       SQL.Add('select distinct coalesce(ug.group_id, -999) group_id                 ');
       SQL.Add('  from sys$user u                                                    ');
@@ -754,6 +764,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+            if assigned(Transaction)
+      then Transaction.Free;
       Free;
     end;
   end;
@@ -818,7 +830,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewReadTransaction;
       SQL.text := 'select count(*) as QRecords from ' + aTableName + ' ' + aWhereStr;
       Transaction.StartTransaction;
       ExecQuery;
@@ -826,6 +838,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+            if assigned(Transaction)
+      then Transaction.Free;
       Free;
     end;
 end;
@@ -836,7 +850,7 @@ begin
   with TFIBQuery.Create(self) do
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewReadTransaction;
       SQL.text := 'select sum(fine_sum) as FINE_SUMMA from calculate_fine(' + IntToStr(aCUSTOMER_ID) + ',''' +
         FormatDateTime('yyyy-mm-dd', aPayDate) + ''')';
       Transaction.StartTransaction;
@@ -846,6 +860,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+            if assigned(Transaction)
+      then Transaction.Free;
       Free;
     end;
 end;
@@ -1249,7 +1265,7 @@ begin
   with TFIBQuery.Create(self) do
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewWriteTransaction;
       SQL.text := FLD;
       Transaction.StartTransaction;
       ExecQuery;
@@ -1258,6 +1274,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 end;
@@ -1276,7 +1294,7 @@ begin
   begin
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewWriteTransaction;
       SQL.text := FLD;
       ParamByName('id').AsInteger := id;
       Transaction.StartTransaction;
@@ -1286,6 +1304,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -1352,7 +1372,7 @@ begin
       try
         fUserAreas := '';
         Database := dbTV;
-        Transaction := trReadQ;
+        Transaction := NewReadTransaction;
         SQL.text := 'select coalesce(u.all_areas,0) as all_areas, a.area_id' + rsEOL +
           'from sys$user u left outer join sys$user_areas a on (u.id = a.user_id)' + rsEOL +
           'where u.ibname = current_user';
@@ -1372,6 +1392,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+              if assigned(Transaction)
+      then Transaction.Free;
         Free;
       end;
   end;
@@ -1386,7 +1408,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewReadTransaction;
       SQL.text := 'select c.house_id, c.flat_no from customer c where c.customer_id = :CUSTOMER_ID';
       ParamByName('CUSTOMER_ID').AsInteger := CUSTOMER_ID;
       Transaction.StartTransaction;
@@ -1404,6 +1426,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+          if assigned(Transaction)
+      then Transaction.Free;
       Free;
     end;
   Result := GenerateDogNumber(HOUSE_ID, Flat, SRV_ID);
@@ -1425,7 +1449,7 @@ begin
   begin
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewReadTransaction;
       SQL.text := 'select Get_New_Account (:House_Id, :Flat, :Srv_Id) ACC from Rdb$Database';
       if HOUSE_ID > -1 then
         ParamByName('House_Id').AsInteger := HOUSE_ID;
@@ -1440,6 +1464,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+          if assigned(Transaction)
+      then Transaction.Free;
       Free;
     end;
   end;
@@ -1704,20 +1730,21 @@ begin
   fs := TFileStream.Create(FileName, fmCreate or fmOpenWrite);
   try
     extr.Database := dbTV;
-    extr.Transaction := trReadQ;
+    extr.Transaction := NewReadTransaction;
     extr.ExtractOptions := [CreateDB, Filters, Domains, AllTables, Index, Foreigns, Generators, Views, Checks,
       Exceptions, Procedures, Triggers];
     extr.IncludeSetTerm := true;
     extr.ExtractObject(eoDatabase);
-    if trReadQ.InTransaction then
-      trReadQ.Commit;
+    if extr.Transaction.InTransaction then
+      extr.Transaction.Commit;
+    if assigned(extr.Transaction) then extr.Transaction.Free;
 
     sc.AddStrings(extr.Items);
 
     with TFIBQuery.Create(self) do
       try
         Database := dbTV;
-        Transaction := trReadQ;
+        Transaction := NewReadTransaction;
         l := 'SELECT BL_BODY FROM BLOB_TBL WHERE BL_ID = 0';
         SQL.text := l;
         Transaction.StartTransaction;
@@ -1741,6 +1768,7 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then Transaction.Free;
         Free;
       end;
     sc.SaveToStream(srcStream);
@@ -1839,7 +1867,7 @@ begin
   end
 end;
 
-procedure TdmMain.LoadWeekFromA4onTV(const FileName: String);
+procedure TdmMain.LoadWeekFromA4onTV(const FileName: String; const UseProxy: Boolean = True);
 const
   // Константы для отправки SMS по SMTP
   API_URL: String = 'http://a4on.tv/channel/epg/';
@@ -1862,7 +1890,11 @@ begin
   Str := THashMD5.GetHashString(json.ToString); // string(mormot.crypt.core.MD5(json.ToString));
   json.s['hash'] := Str;
   fError := '';
-  proxy_url := dmMain.GetSettingsValue('A4ON_EPG_PROXY');
+
+  if UseProxy then
+    proxy_url := dmMain.GetSettingsValue('A4ON_EPG_PROXY')
+  else
+    proxy_url := '';
 
   fHTTP := THTTPSend.Create;
   strmData := TStringStream.Create;
@@ -1871,7 +1903,7 @@ begin
     strmData.WriteString(Str);
     fHTTP.Protocol := '1.1';
     fHTTP.Timeout := 600000;
-    fHTTP.MimeType := 'application/x-www-form-urlencoded';
+    fHTTP.MimeType := 'application/json';
     fHTTP.Headers.Add('Accept-Encoding: gzip');
     fHTTP.Document.LoadFromStream(strmData);
 
@@ -1907,7 +1939,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       Database := dbTV;
-      Transaction := trReadQ;
+      Transaction := NewReadTransaction;
       SQL.text := vSql;
       Transaction.StartTransaction;
       ExecQuery;
@@ -1916,6 +1948,7 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then Transaction.Free;
       Free;
     end;
 end;
@@ -2094,7 +2127,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := GetTransactionForRead;
+      Transaction := NewReadTransaction;
       SQL.text := 'select';
       SQL.Add('  ''Абонент ''||c.Account_No||coalesce('' MAC ''||t.Mac, '''')||coalesce('' VLAN ''||v.Name, '''') IP_INFO');
       SQL.Add('  from Tv_Lan t');
@@ -2138,16 +2171,18 @@ end;
 
 function TdmMain.GetFirebirdVersion: Integer;
 begin
-  if (dbTV.Version.Contains('Firebird 3.')) then
+  {
+    if (dbTV.Version.Contains('Firebird 3.')) then
     Result := 3
-  else if (dbTV.Version.Contains('Firebird 4.')) then
+    else if (dbTV.Version.Contains('Firebird 4.')) then
     Result := 4
-  else if (dbTV.Version.Contains('Firebird 5.')) then
+    else if (dbTV.Version.Contains('Firebird 5.')) then
     Result := 5
-  else if (dbTV.Version.Contains('Firebird 6.')) then
+    else if (dbTV.Version.Contains('Firebird 6.')) then
     Result := 6
-  else
-    Result := 2;
+    else
+  }
+  Result := dbTV.ServerMajorVersion;
 end;
 
 function TdmMain.GetCompanyName: String;
@@ -2216,7 +2251,7 @@ begin
   Result := (GetUser.ToUpper = 'SYSDBA');
 end;
 
-function TdmMain.GetTransactionForRead: TFIBTransaction;
+function TdmMain.NewReadTransaction: TFIBTransaction;
 var
   trName: string;
 begin
@@ -2229,17 +2264,16 @@ begin
   begin
     Name := trName;
     DefaultDatabase := dbTV;
-    Timeout := 36000000;
+    Timeout := 0;
     TRParams.Clear;
     TRParams.Add('read');
     TRParams.Add('nowait');
     TRParams.Add('rec_version');
     TRParams.Add('read_committed');
-    TPBMode := tpbDefault;
   end;
 end;
 
-function TdmMain.GetTransactionForWrite: TFIBTransaction;
+function TdmMain.NewWriteTransaction: TFIBTransaction;
 var
   trName: string;
 begin
@@ -2258,7 +2292,6 @@ begin
     TRParams.Add('nowait');
     TRParams.Add('rec_version');
     TRParams.Add('read_committed');
-    TPBMode := tpbDefault;
   end;
 end;
 

@@ -12,7 +12,6 @@ object StreetViewForm: TStreetViewForm
   Font.Name = 'Tahoma'
   Font.Style = []
   KeyPreview = True
-  OldCreateOrder = False
   Position = poMainFormCenter
   ShowHint = True
   OnKeyDown = FormKeyDown
@@ -21,7 +20,6 @@ object StreetViewForm: TStreetViewForm
   DesignSize = (
     394
     240)
-  PixelsPerInch = 96
   TextHeight = 13
   object Label2: TLabel
     Left = 4
@@ -77,6 +75,9 @@ object StreetViewForm: TStreetViewForm
     DynProps = <>
     DataField = 'STREET_SHORT'
     DataSource = srcStreet
+    DropDownBox.ListSourceAutoFilter = True
+    DropDownBox.ListSourceAutoFilterType = lsftContainsEh
+    DropDownBox.ListSourceAutoFilterAllColumns = True
     DropDownBox.AutoDrop = True
     EmptyDataInfo.Text = #1089#1086#1082#1088'.'
     EditButtons = <>
@@ -95,6 +96,14 @@ object StreetViewForm: TStreetViewForm
     Align = alBottom
     TabOrder = 7
     TabStop = True
+    inherited Label2: TLabel
+      Height = 13
+      StyleElements = [seFont, seClient, seBorder]
+    end
+    inherited Label1: TLabel
+      Height = 13
+      StyleElements = [seFont, seClient, seBorder]
+    end
     inherited bbOk: TBitBtn
       Left = 166
       Top = 8
@@ -146,6 +155,9 @@ object StreetViewForm: TStreetViewForm
     DynProps = <>
     DataField = 'AREA_ID'
     DataSource = srcStreet
+    DropDownBox.ListSourceAutoFilter = True
+    DropDownBox.ListSourceAutoFilterType = lsftContainsEh
+    DropDownBox.ListSourceAutoFilterAllColumns = True
     DropDownBox.AutoDrop = True
     EmptyDataInfo.Text = #1053#1072#1089'. '#1087#1091#1085#1082#1090
     EditButtons = <

@@ -584,7 +584,7 @@ inherited StreetForm: TStreetForm
         Top = 0
         Width = 644
         Height = 285
-        ActivePage = InfoSheet
+        ActivePage = tsAtributes
         Align = alClient
         TabOrder = 0
         OnChange = pcHouseInfoChange
@@ -1358,12 +1358,12 @@ inherited StreetForm: TStreetForm
               object RowDetailData: TRowDetailPanelControlEh
               end
             end
-            object tlb1: TToolBar
+            object tlbPorch: TToolBar
               Left = 0
               Top = 0
               Width = 251
               Height = 25
-              Caption = 'tlb1'
+              Caption = 'tlbPorch'
               Images = A4MainForm.ICONS_ACTIVE
               TabOrder = 0
               object btnAddFP: TToolButton
@@ -1558,7 +1558,7 @@ inherited StreetForm: TStreetForm
               object RowDetailData: TRowDetailPanelControlEh
               end
             end
-            object tlb2: TToolBar
+            object tlbFLATS: TToolBar
               Left = 0
               Top = 0
               Width = 382
@@ -1819,7 +1819,6 @@ inherited StreetForm: TStreetForm
             Top = 0
             Width = 636
             Height = 26
-            EdgeBorders = [ebLeft, ebTop, ebRight, ebBottom]
             Images = A4MainForm.ICONS_ACTIVE
             TabOrder = 0
             object btnAttrAdd: TToolButton

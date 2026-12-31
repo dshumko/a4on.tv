@@ -423,7 +423,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text :=
         'insert into RECOURSE (RC_TYPE, CUSTOMER_ID, HOUSE_ID, FLAT_NO, NOTICE, CONTACT, ADD_DATA, RESULT_ID, TAG) ' +
         ' values (:RC_TYPE, :CUSTOMER_ID, :HOUSE_ID, :FLAT_NO, :NOTICE, :CONTACT, :ADD_DATA, :RESULT_ID, :TAG) RETURNING rc_id';
@@ -481,6 +481,8 @@ begin
       Close;
       allFine := True;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 
@@ -778,7 +780,8 @@ begin
 
   s := trim(dsRecourses['AddData']);
   t := SplitString(s, #13);
-  pnlAddData.Visible := (Length(t) > 0);
+  pnlAddData.Visible := False;
+  pnlAddData.Height := 21;
   pnlAddData.Top := 1000;
   for i := 0 to Length(t) - 1 do
   begin
@@ -840,6 +843,7 @@ begin
       pnlAddData.Height := ed.Top + ed.Height + 2;
     end
   end;
+  pnlAddData.Visible := (Length(t) > 0);
 end;
 
 procedure TRecourseForm.TagPanelGenerate;
@@ -854,12 +858,10 @@ begin
 
   s := trim(ReplaceStr(dsRecourses['TagsList'], sLineBreak, ';')).trim([';']);
   t := SplitString(s, ';');
-  pnlTags.Visible := (Length(t) > 0);
-  splTags.Visible := pnlTags.Visible;
+  pnlTags.Visible := False;
+  splTags.Visible := False;
 
-  if not pnlTags.Visible then
-    exit;
-
+  pnlTags.Height := 40;
   Bar := TPixieTagBar.Create(Self);
   with Bar do
   begin
@@ -886,6 +888,8 @@ begin
   end;
 
   pnlTags.Height := Bar.Height + 8;
+  splTags.Visible := (Length(t) > 0);
+  pnlTags.Visible := (Length(t) > 0);
 end;
 
 function TRecourseForm.GetSelectedTags: string;

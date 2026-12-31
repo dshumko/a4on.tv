@@ -102,7 +102,7 @@ begin
         with TFIBQuery.Create(Nil) do
         try
           DataBase :=dmMain.dbTV;
-          Transaction := dmMain.GetTransactionForRead;
+          Transaction := dmMain.NewReadTransaction;
           SQL.Text:='select first 1 h.house_id, c.flat_no from house h inner join customer c on (c.house_id = h.house_id)';
           Transaction.StartTransaction;
           ExecQuery;

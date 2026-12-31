@@ -362,6 +362,11 @@ execute block as
 declare variable v varchar(1000);
 declare variable s varchar(50);
 begin
+  s = 'IGNORE_CONTRACT';
+  if (not exists(select VAR_NAME from SETTINGS where upper(VAR_NAME) = upper(:s))) then
+    UPDATE OR INSERT INTO SETTINGS (VAR_NAME, VAR_VALUE, VAR_TYPE, VAR_CAPTION, VAR_NOTICE) 
+    VALUES (upper(:s), '0', 'BOOLEAN', NULL, 'При расчетах не смотреть на дату договора абонента')
+    MATCHING (VAR_NAME);
   s = 'ROW_HL_COLOR';
   if (not exists(select VAR_NAME from SETTINGS where upper(VAR_NAME) = upper(:s))) then
     UPDATE OR INSERT INTO SETTINGS (VAR_NAME, VAR_VALUE, VAR_TYPE, VAR_CAPTION, VAR_NOTICE) 
@@ -565,6 +570,12 @@ begin
     VALUES (:s, '', 'STRING', NULL, 'Имя процедура проверки разрешения сохранения файла абонент Prohibit (1-запрет, 0-предупреждение) (select Prohibit, Prohibit_text from FT_CHECK_SAVE(CUSTOMER_ID, FileType_ID))')
     MATCHING (VAR_NAME);
 
+  s = 'FT_AFTER_SAVE';
+  if (not exists(select VAR_NAME from SETTINGS where upper(VAR_NAME) = upper(:s))) then
+    UPDATE OR INSERT INTO SETTINGS (VAR_NAME, VAR_VALUE, VAR_TYPE, VAR_CAPTION, VAR_NOTICE) 
+    VALUES (:s, '', 'STRING', NULL, 'Имя процедура выполняется после сохранения файла абонента. ITSNEW 1-новый файл 0-нет (execute procedure FT_AFTER_SAVE(CUSTOMER_ID, FileType_ID, ITSNEW))')
+    MATCHING (VAR_NAME);
+
   s = 'CALC3_DAYLY_FOR_NEW_ONLY';
   if (not exists(select VAR_NAME from SETTINGS where upper(VAR_NAME) = upper(:s))) then
     UPDATE OR INSERT INTO SETTINGS (VAR_NAME, VAR_VALUE, VAR_TYPE, VAR_NOTICE)
@@ -716,6 +727,11 @@ begin
     VALUES (:s, '0', 'BOOLEAN', NULL, 'При внесении платежа отображать номер заявки')
     MATCHING (VAR_NAME);
 
+  s = 'HIDE_SURNAME';
+  if (not exists(select VAR_NAME from SETTINGS where upper(VAR_NAME) = upper(:s))) then
+    UPDATE OR INSERT INTO SETTINGS (VAR_NAME, VAR_VALUE, VAR_TYPE, VAR_CAPTION, VAR_NOTICE) 
+    VALUES (:s, '0', 'BOOLEAN', NULL, 'Полностью скрывать фамилию при скрытии персональных данных')
+    MATCHING (VAR_NAME);
 
 end;
 

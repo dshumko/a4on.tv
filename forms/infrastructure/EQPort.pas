@@ -231,7 +231,7 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.trWriteQ;
+    fq.Transaction := dmMain.NewWriteTransaction;
     fq.sql.Text := ' update or insert into Port(Eid, Port, Notice, P_Type, P_State, Speed, Vlan_Id, WID, WLABEL, CONFIG) ' +
       ' values (:Eid, :Port, :Notice, :P_Type, :P_State, :Speed, :Vlan_Id, :WID, :WLABEL, :CONFIG) matching (Eid, Port) ';
 
@@ -275,6 +275,7 @@ begin
     end;
     fq.Close;
   finally
+    if assigned(fq.Transaction) then fq.Transaction.Free;
     fq.Free;
   end;
   ModalResult := mrOk;
@@ -394,7 +395,7 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.GetTransactionForRead;
+    fq.Transaction := dmMain.NewReadTransaction;
     fq.sql.Text := 'select p.Notice, p.P_Type, p.P_State, p.Speed, p.Vlan_Id, p.WID, e.Node_Id, p.WLABEL, p.CONFIG';
     fq.sql.Add('from Port p left outer join Equipment e on (p.Eid = e.Eid)');
     fq.sql.Add('where p.Eid = :Eid and p.Port = :Port');

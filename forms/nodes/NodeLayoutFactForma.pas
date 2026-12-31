@@ -252,7 +252,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'execute procedure Ibe$Update_From_Layout(:Node_Id, :Mat_List)';
 
       ParamByName('Node_Id').AsInteger := FNode_ID;
@@ -262,6 +262,8 @@ begin
       ExecQuery;
       Transaction.Commit;
     finally
+      if Assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;

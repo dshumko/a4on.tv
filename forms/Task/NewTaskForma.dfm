@@ -66,7 +66,7 @@ object NewTaskForm: TNewTaskForm
       ShowHint = True
       TabOrder = 1
       Visible = True
-      EditFormat = 'DD/MM/YYYY HH:NN'
+      EditFormat = 'DD.MM.YYYY HH:NN'
     end
     object mmoNotice: TDBMemoEh
       Left = 16

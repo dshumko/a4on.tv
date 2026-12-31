@@ -437,7 +437,6 @@ object ReqWorkForm: TReqWorkForm
       'nowait'
       'rec_version'
       'read_committed')
-    TPBMode = tpbDefault
     Left = 364
     Top = 256
   end

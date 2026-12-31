@@ -62,7 +62,7 @@ begin
             fq := TFIBQuery.Create(dmMain);
             try
               fq.Database := dmMain.dbTV;
-              fq.Transaction := dmMain.trWriteQ;
+              fq.Transaction := dmMain.NewWriteTransaction;
               fq.SQL.Text :=
                 'EXECUTE PROCEDURE CARDS_PREPAY_GENERATE (:Cp_Count, :Cp_Nominal, :Cp_Serial, :Cp_Exp_Date)';
               fq.ParamByName('Cp_Count').AsInteger := edCount.Value;
@@ -74,7 +74,9 @@ begin
               fq.ExecQuery;
               fq.Transaction.Commit;
             finally
-              fq.free;
+              if assigned(fq.Transaction) then
+                fq.Transaction.Free;
+              fq.Free;
             end;
             screen.cursor := crDefault;
           end;
@@ -87,7 +89,7 @@ begin
 
       dsCardSerial.Close;
     finally
-      free
+      Free
     end;
 end;
 

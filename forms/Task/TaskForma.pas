@@ -164,7 +164,7 @@ begin
     fq := TFIBQuery.Create(Self);
     try
       fq.Database := dmMain.dbTV;
-      fq.Transaction := dmMain.trWriteQ;
+      fq.Transaction := dmMain.NewWriteTransaction;
       fq.sql.Text := 'UPDATE TASKLIST SET  EXEC_DATE = :EXEC_DATE WHERE ID = :OLD_ID';
       fq.ParamByName('OLD_ID').AsInteger := id;
       fq.ParamByName('EXEC_DATE').AsDate := cd;
@@ -173,6 +173,8 @@ begin
       fq.Close;
       fq.Transaction.Commit;
     finally
+      if Assigned(fq.Transaction) then
+        fq.Transaction.Free;
       fq.Free;
     end;
     dsTask.DisableControls;
@@ -299,7 +301,7 @@ begin
     fq := TFIBQuery.Create(Self);
     try
       fq.Database := dmMain.dbTV;
-      fq.Transaction := dmMain.GetTransactionForRead;
+      fq.Transaction := dmMain.NewReadTransaction;
       fq.sql.Text := 'select Cust_Code from customer where Account_No = :Obj_Id';
       while not dsMSG.Eof do
       begin
@@ -319,7 +321,8 @@ begin
       end;
 
     finally
-      if assigned(fq.Transaction) then fq.Transaction.Free;
+      if Assigned(fq.Transaction) then
+        fq.Transaction.Free;
       fq.Free;
     end;
     if (ObjList.Count > 0) then
@@ -682,8 +685,8 @@ begin
   if dsTask.FieldByNAme('ID').IsNull then
     Exit;
 
-  if ((dsTask.FieldByNAme('ADDED_BY').IsNull) or (UpperCase(dsTask['ADDED_BY']) = dmMain.User) or
-    (dmMain.UserIsAdmin)) then
+  if ((dsTask.FieldByNAme('ADDED_BY').IsNull) or (UpperCase(dsTask['ADDED_BY']) = dmMain.User) or (dmMain.UserIsAdmin))
+  then
   begin
     FCanEdit := True;
 
@@ -715,7 +718,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'delete from Taskuser where Task_Id = :task_id';
       ParamByName('task_id').AsInteger := dsTask['ID'];
       Transaction.StartTransaction;
@@ -738,6 +741,8 @@ begin
       end;
       mtbUsers.First;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -752,7 +757,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select w.Surname || coalesce('' ''||w.Firstname, '''') FIO , w.Ibname ' +
         'from worker w where not (w.Ibname is null) and (w.Working = 1) and (coalesce(w.Surname, '''') <> '''') order by 1';
       Transaction.StartTransaction;
@@ -770,7 +775,8 @@ begin
       Transaction.Commit;
       mtbUsers.First;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -796,7 +802,7 @@ begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         sql.Text := 'select Foruser from Taskuser where Task_Id = :Task_Id';
         ParamByName('task_id').AsInteger := dsTask['ID'];
         Transaction.StartTransaction;
@@ -814,7 +820,8 @@ begin
         Close;
         Transaction.Commit;
       finally
-        if assigned(Transaction) then Transaction.Free;
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -1109,7 +1116,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'update Tasklist set Exec_Date = :ed where Id = :id and Exec_Date is null';
       ParamByName('ed').AsDateTime := ed;
       for i := 0 to dbGrid.SelectedRows.Count - 1 do
@@ -1122,6 +1129,8 @@ begin
         Transaction.Commit;
       end;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -1150,7 +1159,7 @@ begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         sql.Text := vSQL;
         ParamByName('ID').AsString := oId;
         Transaction.StartTransaction;

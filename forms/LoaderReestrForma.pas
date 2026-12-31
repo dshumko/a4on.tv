@@ -7,9 +7,8 @@ uses
   Winapi.Windows, Winapi.Messages,
   System.SysUtils, System.Variants, System.Classes, System.Types,
   Data.DB,
-  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.StdCtrls, Vcl.Mask, Vcl.Grids, Vcl.DBGrids,
-  Vcl.ComCtrls,
-  Vcl.ExtDlgs,
+  Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.ExtCtrls, Vcl.StdCtrls, Vcl.Mask,
+  Vcl.Grids, Vcl.DBGrids, Vcl.ComCtrls, Vcl.ExtDlgs,
   GridsEh, DBGridEh, DBCtrlsEh, RxToolEdit, RxCurrEdit, DBLookupEh, FIBQuery, FIBScripter, FIBDataSet,
   FIBDatabase, ToolCtrlsEh, DBGridEhToolCtrls, EhLibMTE, DBAxisGridsEh, MemTableDataEh, MemTableEh,
   EhLibVCL,
@@ -70,7 +69,7 @@ type
     trReadQ: TFIBTransaction;
     trRead: TFIBTransaction;
     trWrite: TFIBTransaction;
-    qFindCustomerForAdres: TFIBQuery;
+    qFindCustomerForAddress: TFIBQuery;
     btnLoadIntoDB: TButton;
     mdsReestr: TMemTableEh;
     mdsErrors: TMemTableEh;
@@ -199,10 +198,10 @@ var
   b, e: Integer;
   ds: TDataSet;
   sa: TStringDynArray;
-  delZerro: Boolean;
+  delZero: Boolean;
   delChr: string;
   s: string;
-  account_i, sum_i, dat_i, fio_i, adres_i, pay_n_i, n1_i, n2_i, ext_i, house_i, flat_i, korp_i: Integer;
+  account_i, sum_i, dat_i, fio_i, address_i, pay_n_i, n1_i, n2_i, ext_i, house_i, flat_i, korp_i: Integer;
   dat_format: string;
   sprt: Char;
   FormatSettings: TFormatSettings;
@@ -390,10 +389,10 @@ begin
   else
     account_i := -1;
 
-  if not ds.FieldByName('ADRESS').IsNull then
-    adres_i := ds.FieldByName('ADRESS').AsInteger - 1
+  if not ds.FieldByName('ADDRESS').IsNull then
+    address_i := ds.FieldByName('ADDRESS').AsInteger - 1
   else
-    adres_i := -1;
+    address_i := -1;
 
   if not ds.FieldByName('HOUSE').IsNull then
     house_i := ds.FieldByName('HOUSE').AsInteger - 1
@@ -446,9 +445,9 @@ begin
     dat_format := '';
 
   if not ds.FieldByName('DataRemZero').IsNull then
-    delZerro := ds.FieldByName('DataRemZero').AsBoolean
+    delZero := ds.FieldByName('DataRemZero').AsBoolean
   else
-    delZerro := False;
+    delZero := False;
 
   if not ds.FieldByName('DataRemCh').IsNull then
   begin
@@ -505,7 +504,7 @@ begin
         mdsReestr['pSum'] := vPaySum / kopeyki;
       end;
 
-      if adres_i >= 0 then
+      if address_i >= 0 then
       begin
         if (flat_i > 0) or (house_i > 0) then
         begin
@@ -519,14 +518,15 @@ begin
             mdsReestr['Flat'] := AnsiUpperCase(Trim(sa[flat_i]))
           else
             mdsReestr['Flat'] := '';
-          mdsReestr['Street'] := AnsiUpperCase(Trim(sa[adres_i]));
-          mdsReestr['pAdress'] := Format(rsPrintCheckAdr, [mdsReestr['Street'], mdsReestr['House'], mdsReestr['Flat']]);
+          mdsReestr['Street'] := AnsiUpperCase(Trim(sa[address_i]));
+          mdsReestr['pAddress'] := Format(rsPrintCheckAdr, [mdsReestr['Street'], mdsReestr['House'],
+            mdsReestr['Flat']]);
         end
         else
-          mdsReestr['pAdress'] := sa[adres_i]
+          mdsReestr['pAddress'] := sa[address_i]
       end
       else
-        mdsReestr['pAdress'] := '';
+        mdsReestr['pAddress'] := '';
 
       if fio_i >= 0 then
         mdsReestr['pFIO'] := sa[fio_i]
@@ -534,7 +534,7 @@ begin
         mdsReestr['pFIO'] := '';
       if account_i >= 0 then
       begin
-        if not delZerro then
+        if not delZero then
           mdsReestr['pAccount'] := sa[account_i]
         else
           mdsReestr['pAccount'] := LeftTrimChar(sa[account_i], '0');
@@ -566,7 +566,7 @@ begin
   end;
 
   if mdsReestr.RecordCount > 0 then
-    LoadAccountsFromDB(delZerro);
+    LoadAccountsFromDB(delZero);
 
 end;
 
@@ -592,7 +592,7 @@ var
     qFindCustomer.SQL.Add(' C.Customer_Id, C.Account_No, C.Cust_Code,');
     qFindCustomer.SQL.Add(' C.Debt_Sum, C.Surname||'' ''||coalesce(C.Initials,'''') as FIO,');
     qFindCustomer.SQL.Add(' s.Street_Name||'' ''||s.Street_Short||'' д.''||');
-    qFindCustomer.SQL.Add(' h.House_No||Coalesce('' кв.''||C.Flat_No,'''') as ADRES');
+    qFindCustomer.SQL.Add(' h.House_No||Coalesce('' кв.''||C.Flat_No,'''') as ADDRESS');
     qFindCustomer.SQL.Add('FROM Customer C ');
     qFindCustomer.SQL.Add(' INNER JOIN HOUSE h ON (C.House_Id = h.House_Id) ');
     qFindCustomer.SQL.Add(' inner join street s  on (S.STREET_ID = h.STREET_ID) ');
@@ -609,7 +609,7 @@ var
       mdsReestr.Edit;
       mdsReestr['pCustomer_ID'] := qFindCustomer.FieldValue('Customer_Id', False);
       mdsReestr['dbFIO'] := qFindCustomer.FieldValue('FIO', False);
-      mdsReestr['dbADRESS'] := qFindCustomer.FieldValue('ADRES', False);
+      mdsReestr['dbAddress'] := qFindCustomer.FieldValue('ADDRESS', False);
       mdsReestr.post;
       r := True;
     end;
@@ -627,7 +627,7 @@ var
         mdsReestr['pAccount'] := qFindByExtID.FieldValue('Account_No', False);
         mdsReestr['pCustomer_ID'] := qFindByExtID.FieldValue('Customer_Id', False);
         mdsReestr['dbFIO'] := qFindByExtID.FieldValue('FIO', False);
-        mdsReestr['dbADRESS'] := qFindByExtID.FieldValue('ADRES', False);
+        mdsReestr['dbAddress'] := qFindByExtID.FieldValue('ADDRESS', False);
         mdsReestr.post;
         r := True;
       end;
@@ -637,7 +637,7 @@ var
     if not r then
     begin
       try
-        qFindCustomerForAdres.Transaction.StartTransaction;
+        qFindCustomerForAddress.Transaction.StartTransaction;
         if (not mdsReestr.FieldByName('STREET').IsNull) then
         begin
           s := AnsiUpperCase(Trim(mdsReestr.FieldByName('STREET').AsString));
@@ -649,7 +649,7 @@ var
         end
         else
           s := '';
-        qFindCustomerForAdres.ParamByName('STREET_N').AsString := s;
+        qFindCustomerForAddress.ParamByName('STREET_N').AsString := s;
         if not mdsReestr.FieldByName('HOUSE').IsNull then
         begin
           s := AnsiUpperCase(Trim(mdsReestr.FieldByName('HOUSE').AsString));
@@ -660,7 +660,7 @@ var
         end
         else
           s := '';
-        qFindCustomerForAdres.ParamByName('HOUSE_N').AsString := s;
+        qFindCustomerForAddress.ParamByName('HOUSE_N').AsString := s;
         if not mdsReestr.FieldByName('FLAT').IsNull then
         begin
           s := AnsiUpperCase(Trim(mdsReestr.FieldByName('FLAT').AsString));
@@ -672,14 +672,14 @@ var
         end
         else
           s := '';
-        qFindCustomerForAdres.ParamByName('FLAT_N').AsString := s;
-        qFindCustomerForAdres.ExecQuery;
-        if not qFindCustomerForAdres.EOF then
+        qFindCustomerForAddress.ParamByName('FLAT_N').AsString := s;
+        qFindCustomerForAddress.ExecQuery;
+        if not qFindCustomerForAddress.EOF then
         begin
           mdsReestr.Edit;
-          mdsReestr['pCustomer_ID'] := qFindCustomerForAdres.FieldValue('Customer_Id', False);
-          mdsReestr['dbFIO'] := qFindCustomerForAdres.FieldValue('FIO', False);
-          mdsReestr['dbADRESS'] := qFindCustomerForAdres.FieldValue('ADRES', False);
+          mdsReestr['pCustomer_ID'] := qFindCustomerForAddress.FieldValue('Customer_Id', False);
+          mdsReestr['dbFIO'] := qFindCustomerForAddress.FieldValue('FIO', False);
+          mdsReestr['dbAddress'] := qFindCustomerForAddress.FieldValue('ADDRESS', False);
           mdsReestr.post;
           r := True;
         end
@@ -707,7 +707,7 @@ begin
   begin
     if not mdsReestr.FieldByName('pSUM').IsNull then
 
-    // TODO: нужно добавіть платеж по внешнему ІД і істочніку платежа
+      // TODO: нужно добавіть платеж по внешнему ІД і істочніку платежа
 
       if HasHeader then
         summa := summa + mdsReestr['pSum'];
@@ -716,7 +716,7 @@ begin
     begin
       s := Format(rsERROR_CUST_FIND, [sas]);
       s := s + '(' + Format(rsFIO + rsSEP, [Trim(mdsReestr.FieldByName('pFIO').AsString)]) +
-        Format(' ' + rsAdres + rsSEP, [Trim(mdsReestr.FieldByName('pAdress').AsString)]) +
+        Format(' ' + rsTextAddress + rsSEP, [Trim(mdsReestr.FieldByName('pAddress').AsString)]) +
         Format(' ' + rsSUM + rsSEP, [Trim(mdsReestr.FieldByName('pSum').AsString)]) +
         Format(' ' + rsDATE + rsSEP, [Trim(mdsReestr.FieldByName('pDate').AsString)]) +
         Format(' ' + rsNOTICE + rsSEP, [Trim(mdsReestr.FieldByName('pNotice').AsString)]) + ')';
@@ -1266,7 +1266,7 @@ var
   ds: TDataSet;
   delZerro: Boolean;
   s: string;
-  account_i, sum_i, dat_i, fio_i, adres_i, pay_n_i, house_i, flat_i, fldNotice, Notice, korp, fldExtID: string;
+  account_i, sum_i, dat_i, fio_i, address_i, pay_n_i, house_i, flat_i, fldNotice, Notice, korp, fldExtID: string;
   dat_format: string;
   FormatSettings: TFormatSettings;
   kopeyki: Byte;
@@ -1291,7 +1291,7 @@ begin
   dat_format := '';
   kopeyki := 1;
   account_i := '';
-  adres_i := '';
+  address_i := '';
   flat_i := '';
   korp := '';
   house_i := '';
@@ -1315,10 +1315,10 @@ begin
     else
       account_i := '';
 
-    if not ds.FieldByName('DBF_ADRES').IsNull then
-      adres_i := ds.FieldByName('DBF_ADRES').AsString
+    if not ds.FieldByName('DBF_ADDRESS').IsNull then
+      address_i := ds.FieldByName('DBF_ADDRESS').AsString
     else
-      adres_i := '';
+      address_i := '';
 
     if not ds.FieldByName('DBF_FLAT').IsNull then
       flat_i := ds.FieldByName('DBF_FLAT').AsString
@@ -1408,7 +1408,7 @@ begin
           else
             mdsReestr['pSum'] := 0;
         end;
-        if adres_i <> '' then
+        if address_i <> '' then
         begin
           if (flat_i <> '') or (house_i <> '') then
           begin
@@ -1422,12 +1422,12 @@ begin
               mdsReestr['Flat'] := AnsiUpperCase(Trim(FDBF[flat_i]))
             else
               mdsReestr['Flat'] := '';
-            mdsReestr['Street'] := AnsiUpperCase(Trim(FDBF[adres_i]));
-            mdsReestr['pAdress'] := Format(rsPrintCheckAdr, [mdsReestr['Street'], mdsReestr['House'],
+            mdsReestr['Street'] := AnsiUpperCase(Trim(FDBF[address_i]));
+            mdsReestr['pAddress'] := Format(rsPrintCheckAdr, [mdsReestr['Street'], mdsReestr['House'],
               mdsReestr['Flat']]);
           end
           else
-            mdsReestr['pAdress'] := FDBF[adres_i];
+            mdsReestr['pAddress'] := FDBF[address_i];
         end;
         if fio_i <> '' then
           mdsReestr['pFIO'] := FDBF[fio_i];
@@ -1491,7 +1491,7 @@ begin
   mdsFileFormats['DecimalSprt'] := '.';
   // mdsFileFormats['ACCOUNT']     := 0;
   // mdsFileFormats['FIO']         := 0;
-  // mdsFileFormats['ADRESS']      := 0;
+  // mdsFileFormats['ADDRESS']      := 0;
   // mdsFileFormats['SUMMA']       := 0;
   // mdsFileFormats['PayDate']     := 0;
   mdsFileFormats['DATEfmt'] := 'DD/MM/YYYY';

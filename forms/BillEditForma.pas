@@ -189,7 +189,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := QRY;
       ParamByName('CUSTOMER_ID').AsInteger := CUSTOMER_ID;
       Transaction.StartTransaction;
@@ -244,7 +244,7 @@ begin
   with TFIBQuery.Create(Self) do
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := QRY;
       ParamByName('CUSTOMER_ID').AsInteger := CUSTOMER_ID;
       Transaction.StartTransaction;

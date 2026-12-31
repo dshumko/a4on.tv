@@ -221,7 +221,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text :=
         'update or insert into Node_Layout (Lt_Id, Node_Id, Srv_Type, Mat_Qnt, Cust_Qnt, Mat_Id_List, Mat_Req, Notice)';
       SQL.Add('values (:Lt_Id, :Node_Id, :Srv_Type, :Mat_Qnt, :Cust_Qnt, :Mat_Id_List, :Mat_Req, :Notice)');
@@ -252,6 +252,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -285,7 +287,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select l.*, (select list(m.M_Id || ''^'' || m.Name, ''~'') from materials m';
       SQL.Add(' where m.M_Id in ( select cast(STR as integer) from Explode_No_Empty('','', l.Mat_Id_List))) MAT_LIST');
       SQL.Add('from Node_Layout l where l.Lt_Id = :LT_ID');
@@ -329,7 +331,8 @@ begin
       Transaction.Commit;
       mtMat.SortByFields('M_NAME');
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;

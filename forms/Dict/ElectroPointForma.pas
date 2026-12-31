@@ -136,7 +136,7 @@ var
 implementation
 
 uses
-  DM, CountersIndicationForma, SelDateForma, AttrGeneralForma;
+  FIBQuery, DM, CountersIndicationForma, SelDateForma, AttrGeneralForma;
 
 {$R *.dfm}
 
@@ -166,29 +166,39 @@ end;
 
 function TElectroPointForm.CheckReading(const fd: TDate; const ID: Integer = -1): Boolean;
 begin
-  with dmMain.qRead do
-  begin;
-    sql.Clear;
-    sql.add('select count(*) cnt');
-    sql.add('  from Objects_History qh');
-    sql.add('  where qh.O_Type = 76');
-    sql.add('   and qh.Hdate = :Hdate');
-    sql.add('   and not qh.Nvalue is null');
-    sql.add('   and exists(select o.O_Id');
-    sql.add('     from OBJECTS o');
-    sql.add('     where o.O_TYPE = 76');
-    sql.add('       and o.o_DELETED = 0');
-    sql.add('       and o.O_Id = qh.O_Id');
-    sql.add('       and trim(coalesce(o.O_Dimension, '''')) = ''''');
-    sql.add('       and ((cast(:O_Id as integer) is null) or (o.O_Id = cast(:O_Id as integer))))');
+  with TFIBQuery.Create(Self) do
+  begin
+    try
+      DataBase := dmMain.dbTV;
+      Transaction := dmMain.NewReadTransaction;
+      sql.Clear;
+      sql.add('select count(*) cnt');
+      sql.add('  from Objects_History qh');
+      sql.add('  where qh.O_Type = 76');
+      sql.add('   and qh.Hdate = :Hdate');
+      sql.add('   and not qh.Nvalue is null');
+      sql.add('   and exists(select o.O_Id');
+      sql.add('     from OBJECTS o');
+      sql.add('     where o.O_TYPE = 76');
+      sql.add('       and o.o_DELETED = 0');
+      sql.add('       and o.O_Id = qh.O_Id');
+      sql.add('       and trim(coalesce(o.O_Dimension, '''')) = ''''');
+      sql.add('       and ((cast(:O_Id as integer) is null) or (o.O_Id = cast(:O_Id as integer))))');
+
+      ParamByName('Hdate').AsDate := fd;
+      if ID <> -1 then
+        ParamByName('O_Id').AsInteger := ID;
+      Transaction.StartTransaction;
+      ExecQuery;
+      Result := FN('cnt').AsInteger > 0;
+      Close;
+      Transaction.Commit;
+    finally
+      if assigned(Transaction) then
+        Transaction.Free;
+      Free;
+    end;
   end;
-  dmMain.qRead.ParamByName('Hdate').AsDate := fd;
-  if ID <> -1 then
-    dmMain.qRead.ParamByName('O_Id').AsInteger := ID;
-  dmMain.qRead.Transaction.StartTransaction;
-  dmMain.qRead.ExecQuery;
-  Result := dmMain.qRead.FN('cnt').AsInteger > 0;
-  dmMain.qRead.Transaction.Commit;
 end;
 
 procedure TElectroPointForm.FixingReading(const fd: TDate; const ID: Integer = -1);
@@ -259,7 +269,7 @@ var
 begin
   DecodeDate(Now(), y, m, d);
   inherited;
-  cif := TCountersIndicationForm.Create(self);
+  cif := TCountersIndicationForm.Create(Self);
   try
     cif.GetCntIndicators(EncodeDate(y, m, 1));
     if cif.ShowModal = mrOk then
@@ -335,16 +345,25 @@ begin
   if fCanEdit then
   begin
 
-    with dmMain.qRead do
-    begin;
-      sql.Clear;
-      sql.Text := 'select list(n.Name) EP from nodes n where Epoint = :O_ID';
-      ParamByName('O_ID').AsInteger := srcDataSource.DataSet['O_ID'];
-      Transaction.StartTransaction;
-      ExecQuery;
-      if not FN('EP').IsNull then
-        s := FN('EP').AsString;
-      Transaction.Commit;
+    with TFIBQuery.Create(Self) do
+    begin
+      try
+        DataBase := dmMain.dbTV;
+        Transaction := dmMain.NewReadTransaction;
+        sql.Clear;
+        sql.Text := 'select list(n.Name) EP from nodes n where Epoint = :O_ID';
+        ParamByName('O_ID').AsInteger := srcDataSource.DataSet['O_ID'];
+        Transaction.StartTransaction;
+        ExecQuery;
+        if not FN('EP').IsNull then
+          s := FN('EP').AsString;
+        Close;
+        Transaction.Commit;
+      finally
+        if assigned(Transaction) then
+          Transaction.Free;
+        Free;
+      end;
     end;
 
     if s.IsEmpty then

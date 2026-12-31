@@ -33,7 +33,7 @@ object RecourseForm: TRecourseForm
   end
   object splTags: TSplitter
     Left = 0
-    Top = 283
+    Top = 284
     Width = 451
     Height = 3
     Cursor = crVSplit
@@ -44,7 +44,7 @@ object RecourseForm: TRecourseForm
     Left = 0
     Top = 201
     Width = 451
-    Height = 51
+    Height = 52
     Align = alClient
     BevelOuter = bvNone
     TabOrder = 5
@@ -53,7 +53,7 @@ object RecourseForm: TRecourseForm
       Left = 4
       Top = 3
       Width = 443
-      Height = 45
+      Height = 46
       Margins.Left = 4
       Margins.Right = 4
       Align = alClient
@@ -385,7 +385,7 @@ object RecourseForm: TRecourseForm
   end
   object pnlAddData: TPanel
     Left = 0
-    Top = 252
+    Top = 253
     Width = 451
     Height = 31
     Align = alBottom
@@ -503,9 +503,9 @@ object RecourseForm: TRecourseForm
   end
   object pnlTags: TPanel
     Left = 0
-    Top = 286
+    Top = 287
     Width = 451
-    Height = 41
+    Height = 40
     Align = alBottom
     BevelOuter = bvNone
     TabOrder = 7

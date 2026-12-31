@@ -165,12 +165,12 @@ object dmMain: TdmMain
       '    :C_DESCRIPTION'
       ')')
     RefreshSQL.Strings = (
-      'select * from CoMPANY'
+      'select * from COMPANY'
       ' WHERE '
       '        COMPANY.C_CODE = :OLD_C_CODE'
       '    ')
     SelectSQL.Strings = (
-      'select * from CoMPANY'
+      'select * from COMPANY'
       'order by C_ORDER')
     AutoCalcFields = False
     Transaction = trRead
@@ -179,6 +179,7 @@ object dmMain: TdmMain
     AutoCommit = True
     Left = 230
     Top = 25
+    oFetchAll = True
   end
   object FibErrorHandler: TFIBErrorHandler
     OnFIBErrorEvent = FibErrorHandlerFIBErrorEvent
@@ -187,7 +188,6 @@ object dmMain: TdmMain
   end
   object trReadCustomer: TFIBTransaction
     DefaultDatabase = dbTV
-    Timeout = 36000000
     TimeoutAction = TACommit
     TRParams.Strings = (
       'read'
@@ -370,6 +370,7 @@ object dmMain: TdmMain
     Database = dbTV
     Left = 402
     Top = 133
+    qoAutoCommit = True
     qoStartTransaction = True
   end
   object fdsReport: TFIBDataSet
@@ -443,7 +444,6 @@ object dmMain: TdmMain
   end
   object trRepRead: TFIBTransaction
     DefaultDatabase = dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'
@@ -542,8 +542,8 @@ object dmMain: TdmMain
   end
   object mdsCompany: TMemTableEh
     Params = <>
-    Left = 23
-    Top = 354
+    Left = 39
+    Top = 410
   end
   object dsmSrvTypes: TMemTableEh
     Params = <>
@@ -706,7 +706,6 @@ object dmMain: TdmMain
   end
   object trReadFind: TFIBTransaction
     DefaultDatabase = dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'
@@ -751,7 +750,6 @@ object dmMain: TdmMain
   end
   object trReadQTasks: TFIBTransaction
     DefaultDatabase = dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'

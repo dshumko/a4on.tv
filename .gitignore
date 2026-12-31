@@ -32,6 +32,7 @@
 *.ficfg
 *.dklang
 *.mes
+*.dsv
 
 # Delphi history and backups
 __history/

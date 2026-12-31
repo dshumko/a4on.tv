@@ -1716,7 +1716,6 @@ object CustomersFilterForm: TCustomersFilterForm
         Top = 13
         Width = 602
         Height = 387
-        Cursor = crIBeam
         Hint = 
           #1044#1086#1083#1078#1085#1086' '#1074#1099#1076#1074#1072#1074#1090#1100' '#1089#1087#1080#1089#1086#1082' CUSTOMER_ID, '#1082#1086#1090#1086#1088#1099#1081' '#1074' '#1076#1072#1083#1100#1085#1077#1081#1096#1077#1084' '#1087#1077#1088#1077#1076#1072#1077 +
           #1090#1089#1103' '#1074' exists '
@@ -1741,7 +1740,6 @@ object CustomersFilterForm: TCustomersFilterForm
         Gutter.Font.Style = []
         Gutter.Font.Quality = fqClearTypeNatural
         Gutter.ShowLineNumbers = True
-        Gutter.Bands = <>
         Highlighter = synsqlsyn2
       end
     end
@@ -2079,6 +2077,9 @@ object CustomersFilterForm: TCustomersFilterForm
     Top = 411
   end
   object synsqlsyn2: TSynSQLSyn
+    Options.AutoDetectEnabled = False
+    Options.AutoDetectLineLimit = 0
+    Options.Visible = False
     Left = 277
     Top = 294
   end

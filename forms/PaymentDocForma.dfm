@@ -519,6 +519,17 @@ object PaymentDocForm: TPaymentDocForm
           Footers = <>
           Title.Caption = #1053#1044#1057
           Title.TitleButton = True
+        end
+        item
+          CellButtons = <>
+          Checkboxes = True
+          DynProps = <>
+          EditButtons = <>
+          FieldName = 'FISCAL'
+          Footers = <>
+          Title.Caption = #1060#1080#1089#1082'.'
+          Title.Hint = #1055#1088#1086#1073#1080#1090' '#1083#1080' '#1095#1077#1082' '#1087#1086' '#1076#1072#1085#1085#1086#1084#1091' '#1087#1083#1072#1090#1077#1078#1091
+          Title.TitleButton = True
         end>
       object RowDetailData: TRowDetailPanelControlEh
       end

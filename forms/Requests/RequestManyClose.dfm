@@ -93,7 +93,7 @@
       EditButtons = <>
       TabOrder = 1
       Visible = True
-      EditFormat = 'DD/MM/YY HH:NN'
+      EditFormat = 'DD.MM.YY HH:NN'
     end
     object cbbResultExec: TDBComboBoxEh
       Left = 137

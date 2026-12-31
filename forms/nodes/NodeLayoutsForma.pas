@@ -197,7 +197,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := 'execute block as begin';
         SQL.Add('delete from Node_Layout where Node_Id = -' + srcDataSource.DataSet.FieldByName('O_ID').AsString + ';');
         SQL.Add('insert into Node_Layout (Node_Id, Notice, Srv_Type, Mat_Qnt, Cust_Qnt, Mat_Id_List, Mat_Req)');
@@ -211,6 +211,7 @@ begin
         ExecQuery;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then Transaction.Free;
         free;
       end;
     end;

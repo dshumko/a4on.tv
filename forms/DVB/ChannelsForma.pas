@@ -330,7 +330,7 @@ begin
       fq := TFIBQuery.Create(self);
       try
         fq.Database := dmMain.dbTV;
-        fq.Transaction := dmMain.GetTransactionForRead;
+        fq.Transaction := dmMain.NewReadTransaction;
         fq.sql.Add('select '' услуга '' || s.Name  as WS');
         fq.sql.Add('  from CHANNELS_IN_SERVCE cs');
         fq.sql.Add(' inner join services s on (s.Service_Id = cs.Srv_Id)');
@@ -405,8 +405,10 @@ var
 begin
   miCommands.Clear;
 
-  with dmMain.qRead do
-  begin
+with TFIBQuery.Create(Self) do begin
+try
+  DataBase := dmMain.dbTV;
+  Transaction := dmMain.NewReadTransaction;
     sql.Clear;
     sql.Add('select ec.ec_id, ec.name, ec.command');
     sql.Add(' from equipment_cmd_grp ec');
@@ -424,9 +426,14 @@ begin
       miCommands.Add(NewItem);
       Next;
     end;
-    Close;
-    Transaction.Rollback;
-  end;
+  Close;
+  Transaction.Commit;
+finally
+  if assigned(Transaction) then
+	Transaction.Free;
+  Free;
+end;
+end;
 
   miCommands.Visible := (miCommands.Count > 0);
   miComSep.Visible := miCommands.Visible;
@@ -493,8 +500,10 @@ begin
   if (not dsChannels.Active) or (dsChannels.RecordCount = 0) then
     Exit;
 
-  with dmMain.qRead do
-  begin
+with TFIBQuery.Create(Self) do begin
+try
+  DataBase := dmMain.dbTV;
+  Transaction := dmMain.NewReadTransaction;
     sql.Clear;
     sql.Add('select ec.ec_id, ec.name, ec.command, ec.eol_chrs, ec.CMD_TYPE, ec.URL, ec.AUT_USER, ec.AUT_PSWD');
     sql.Add('from equipment_cmd_grp ec');
@@ -534,9 +543,14 @@ begin
     if not FieldByName('AUT_PSWD').IsNull then
       AUT_PSWD := FieldByName('AUT_PSWD').AsString;
 
-    Close;
-    Transaction.Rollback;
-  end;
+  Close;
+  Transaction.Commit;
+finally
+  if assigned(Transaction) then
+	Transaction.Free;
+  Free;
+end;
+end;
 
   if cmd <> '' then
     replaceParams(cmd);

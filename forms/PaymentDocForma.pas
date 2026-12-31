@@ -160,6 +160,7 @@ type
     { Private declarations }
     FullAccess: Boolean;
     FHidePersonalData: Boolean;
+    FHideSurname: Boolean;
     FHidePersonalName: Boolean;
     FCanAdd: Boolean;
     FTodayOnly: Boolean;
@@ -319,7 +320,7 @@ begin
     with TFIBQuery.Create(Self) do
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := 'update payment set pay_doc_id = :doc_id where payment_id = :pay_id';
         if (dbgPayDocPayment.SelectedRows.Count > 1) then
         begin
@@ -350,7 +351,9 @@ begin
           Transaction.Commit;
         end;
       finally
-        free;
+        if Assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
     dsPayDoc.Refresh;
   end;
@@ -681,6 +684,7 @@ begin
   FCanDelete := dmMain.AllowedAction(rght_Pays_del); // удаление
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
+  FHideSurname := (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
 
   actPaymentNew.Enabled := FCanAdd or FullAccess or FTodayOnly; // полный доступ или добавление
   actPaymentDelete.Enabled := FCanDelete or FullAccess; // полный доступ или удаление
@@ -783,7 +787,7 @@ begin
     with TFIBQuery.Create(Self) do
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'select PAY_DOC_ID from PAY_DOC where PAY_DOC_ID = ' + IntToStr(dsPayDoc['PAY_DOC_ID']);
         Transaction.StartTransaction;
         ExecQuery;
@@ -791,8 +795,9 @@ begin
         Close;
         Transaction.Commit;
       finally
-        if assigned(Transaction) then Transaction.Free;
-        free;
+        if Assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
     if AR then
     begin
@@ -888,7 +893,7 @@ procedure TPaymentDocForm.dbgPayDocPaymentColumns5GetCellParams(Sender: TObject;
   Params: TColCellParamsEh);
 begin
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TPaymentDocForm.dbgPayDocPaymentColumns6GetCellParams(Sender: TObject; EditMode: Boolean;
@@ -943,7 +948,7 @@ Begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'select r.RQ_ID from request r where r.RECEIPT = :RECEIPT';
         ParamByName('RECEIPT').Value := dsPayDocDetail.FieldByName('PAYMENT_ID').AsString;
         Transaction.StartTransaction;
@@ -956,8 +961,9 @@ Begin
         Close;
         Transaction.Commit;
       finally
-        if assigned(Transaction) then Transaction.Free;
-        free;
+        if Assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
     end;
   end;

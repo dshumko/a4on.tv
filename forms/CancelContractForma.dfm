@@ -103,7 +103,7 @@ object CancelContractForm: TCancelContractForm
     TabOrder = 0
     Visible = True
     OnExit = CancelDateExit
-    EditFormat = 'DD/MM/YY'
+    EditFormat = 'DD.MM.YY'
   end
   object srcServiceOff: TDataSource
     DataSet = dsServiceOff

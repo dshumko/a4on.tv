@@ -6,14 +6,10 @@ inherited ElectroPointForm: TElectroPointForm
   ClientWidth = 939
   Menu = mmMenu
   StyleElements = [seFont, seClient, seBorder]
-  ExplicitWidth = 955
-  ExplicitHeight = 618
   TextHeight = 13
   inherited splPG: TSplitter
     Top = 193
     Width = 939
-    ExplicitTop = 193
-    ExplicitWidth = 939
   end
   object spl1: TSplitter [1]
     Left = 0
@@ -22,7 +18,6 @@ inherited ElectroPointForm: TElectroPointForm
     Height = 3
     Cursor = crVSplit
     Align = alBottom
-    ExplicitTop = 301
   end
   inherited dbGrid: TDBGridEh
     Top = 197
@@ -144,53 +139,41 @@ inherited ElectroPointForm: TElectroPointForm
   end
   inherited tlbMain: TToolBar
     Width = 939
-    ExplicitWidth = 939
     inherited ToolButton5: TToolButton
       Width = 8
-      ExplicitWidth = 8
     end
     inherited ToolButton6: TToolButton
       Left = 59
       Width = 8
       Visible = False
-      ExplicitLeft = 59
-      ExplicitWidth = 8
     end
     inherited btnDelete: TToolButton
       Left = 67
-      ExplicitLeft = 67
     end
     inherited ToolButton9: TToolButton
       Left = 90
       Visible = False
-      ExplicitLeft = 90
     end
     inherited tbOk: TToolButton
       Left = 105
       Visible = False
-      ExplicitLeft = 105
     end
     inherited ToolButton10: TToolButton
       Left = 128
       Visible = False
-      ExplicitLeft = 128
     end
     inherited tbCancel: TToolButton
       Left = 132
       Visible = False
-      ExplicitLeft = 132
     end
     inherited ToolButton20: TToolButton
       Left = 155
-      ExplicitLeft = 155
     end
     inherited btnQuickFilter: TToolButton
       Left = 163
-      ExplicitLeft = 163
     end
     inherited sep444: TToolButton
       Left = 186
-      ExplicitLeft = 186
     end
     object btnSetCountersValue: TToolButton
       Left = 194
@@ -216,8 +199,6 @@ inherited ElectroPointForm: TElectroPointForm
     Height = 168
     ParentCtl3D = False
     StyleElements = [seFont, seClient, seBorder]
-    ExplicitWidth = 939
-    ExplicitHeight = 168
     object lbl2: TLabel [0]
       Left = 5
       Top = 9
@@ -266,9 +247,6 @@ inherited ElectroPointForm: TElectroPointForm
       Top = 135
       Width = 744
       TabOrder = 6
-      ExplicitLeft = 82
-      ExplicitTop = 135
-      ExplicitWidth = 744
     end
     inherited btnCancelLink: TBitBtn
       Left = 832
@@ -276,9 +254,6 @@ inherited ElectroPointForm: TElectroPointForm
       Width = 98
       Cancel = True
       TabOrder = 7
-      ExplicitLeft = 832
-      ExplicitTop = 135
-      ExplicitWidth = 98
     end
     object edtName: TDBEditEh
       Left = 82
@@ -420,7 +395,6 @@ inherited ElectroPointForm: TElectroPointForm
     Align = alBottom
     TabOrder = 3
     OnChange = pgcInfoChange
-    ExplicitTop = 333
     object tsCoverage: TTabSheet
       Caption = #1055#1086#1082#1072#1079#1072#1085#1080#1103
       object pnlButtons: TPanel
@@ -760,11 +734,10 @@ inherited ElectroPointForm: TElectroPointForm
         object lbl4: TLabel
           Left = 0
           Top = 0
-          Width = 185
+          Width = 124
           Height = 13
           Align = alTop
           Caption = #1048#1089#1090#1086#1088#1080#1103' '#1087#1086#1082#1072#1079#1072#1085#1080#1081' '#1091#1079#1083#1072
-          ExplicitWidth = 124
         end
         object dbgNPce: TDBGridEh
           Left = 0
@@ -1096,7 +1069,6 @@ inherited ElectroPointForm: TElectroPointForm
   end
   object trRead: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'

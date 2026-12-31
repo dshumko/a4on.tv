@@ -204,7 +204,6 @@ object QueryForm: TQueryForm
     Font.Quality = fqClearTypeNatural
     PopupMenu = pmMemo
     TabOrder = 1
-    UseCodeFolding = False
     Gutter.Font.Charset = DEFAULT_CHARSET
     Gutter.Font.Color = clWindowText
     Gutter.Font.Height = -11
@@ -213,12 +212,14 @@ object QueryForm: TQueryForm
     Gutter.Font.Quality = fqClearTypeNatural
     Gutter.ShowLineNumbers = True
     Gutter.GradientStartColor = clBtnFace
-    Gutter.Bands = <>
     Highlighter = SynSQLSyn1
     RightEdgeColor = clWindow
-    ScrollbarAnnotations = <>
+    FontSmoothing = fsmNone
   end
   object SynSQLSyn1: TSynSQLSyn
+    Options.AutoDetectEnabled = False
+    Options.AutoDetectLineLimit = 0
+    Options.Visible = False
     CommentAttri.Foreground = clSilver
     StringAttri.Foreground = clGreen
     SQLDialect = sqlInterbase6

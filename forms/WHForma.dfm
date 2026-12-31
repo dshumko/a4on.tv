@@ -172,6 +172,9 @@ inherited WHform: TWHform
       DynProps = <>
       DataField = 'OWNER_ID'
       DataSource = srcDataSource
+      DropDownBox.ListSourceAutoFilter = True
+      DropDownBox.ListSourceAutoFilterType = lsftContainsEh
+      DropDownBox.ListSourceAutoFilterAllColumns = True
       EmptyDataInfo.Text = #1054#1090#1074#1077#1090#1089#1090#1074#1077#1085#1085#1099#1081
       EditButtons = <>
       KeyField = 'WORKER_ID'

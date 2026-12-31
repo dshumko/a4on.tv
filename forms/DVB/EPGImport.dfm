@@ -10,14 +10,12 @@ object EPGImportForm: TEPGImportForm
   Font.Height = -10
   Font.Name = 'Tahoma'
   Font.Style = []
-  OldCreateOrder = True
   Position = poMainFormCenter
   ShowHint = True
   OnClose = FormClose
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 12
   object Splitter1: TSplitter
     Left = 0
@@ -26,7 +24,6 @@ object EPGImportForm: TEPGImportForm
     Height = 3
     Cursor = crVSplit
     Align = alBottom
-    ExplicitWidth = 530
   end
   object memLog: TDBMemoEh
     Left = 0
@@ -46,7 +43,6 @@ object EPGImportForm: TEPGImportForm
     TabOrder = 2
     Visible = True
     WantReturns = True
-    ExplicitWidth = 530
   end
   object Panel1: TPanel
     Left = 0
@@ -56,7 +52,6 @@ object EPGImportForm: TEPGImportForm
     Align = alTop
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitWidth = 530
     DesignSize = (
       575
       93)
@@ -81,7 +76,6 @@ object EPGImportForm: TEPGImportForm
       Height = 12
       Align = alBottom
       Caption = ' '#1050#1072#1085#1072#1083#1099' '#1080#1079' '#1080#1089#1090#1086#1095#1085#1080#1082#1072
-      ExplicitWidth = 106
     end
     object cbSource: TDBLookupComboboxEh
       Left = 80
@@ -100,6 +94,9 @@ object EPGImportForm: TEPGImportForm
           FieldName = 'NOTICE'
           Width = 47
         end>
+      DropDownBox.ListSourceAutoFilter = True
+      DropDownBox.ListSourceAutoFilterType = lsftContainsEh
+      DropDownBox.ListSourceAutoFilterAllColumns = True
       DropDownBox.Sizable = True
       EmptyDataInfo.Text = #1053#1077#1086#1073#1093#1086#1076#1080#1084#1086' '#1091#1082#1072#1079#1072#1090#1100' '#1080#1089#1090#1086#1095#1085#1080#1082' EPG'
       EditButtons = <>
@@ -197,7 +194,6 @@ object EPGImportForm: TEPGImportForm
     BevelOuter = bvNone
     Caption = 'Panel2'
     TabOrder = 1
-    ExplicitWidth = 530
     object DBGridEh2: TDBGridEh
       Left = 0
       Top = 15
@@ -248,7 +244,6 @@ object EPGImportForm: TEPGImportForm
       Step = 1
       TabOrder = 0
       Visible = False
-      ExplicitWidth = 530
     end
   end
   object srcSources: TDataSource

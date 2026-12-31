@@ -92,6 +92,7 @@ type
   private
     FHidePersonalData: Boolean;
     FHidePersonalName: Boolean;
+    FHideSurname: Boolean;
     procedure GetGridCustomer(Grid: TDBGridEh);
     procedure StartEdit(const New: Boolean = False);
     function CheckControlText(const Contrl: TDBEditEh; const regexp: String): Boolean;
@@ -122,6 +123,7 @@ begin
   inherited;
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
+  FHideSurname :=  (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
   FCanEdit := (dmMain.AllowedAction(rght_Dictionary_full) or dmMain.AllowedAction(rght_Dictionary_Doclist));
 
   // права пользователей
@@ -140,7 +142,7 @@ procedure TDocListForm.dbGridColumns7GetCellParams(Sender: TObject; EditMode: Bo
 begin
   inherited;
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TDocListForm.edtNUMBERExit(Sender: TObject);

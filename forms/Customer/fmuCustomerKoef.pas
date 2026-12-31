@@ -196,7 +196,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       SQL.Text := 'EXECUTE PROCEDURE FULL_RECALC_CUSTOMER(:CUST)';
       ParamByName('CUST').AsInt64 := FDataSource.DataSet.FieldByName('customer_id').AsInteger;
@@ -204,7 +204,9 @@ begin
       Transaction.Commit;
       UpdatePage;
     finally
-      free;
+      if assigned(Transaction) then
+        Transaction.Free;
+      Free;
     end;
   end;
 end;

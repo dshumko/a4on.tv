@@ -2,6 +2,11 @@
 
 {$I defines.inc}
 
+{ $IF CompilerVersion >= 21.0}
+{ $WEAKLINKRTTI ON}
+{ $RTTI EXPLICIT METHODS([]) PROPERTIES([]) FIELDS([])}
+{ $ENDIF}
+
 uses
   {$IFDEF EurekaLog}
   EMemLeaks,
@@ -352,6 +357,8 @@ begin
   Application.CreateForm(TA4MainForm, A4MainForm);
   Application.Run;
 end.
+
+
 
 
 

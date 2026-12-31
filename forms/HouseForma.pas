@@ -269,7 +269,7 @@ begin
     with TFIBQuery.Create(Nil) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'select count(*) count_h from house';
         Transaction.StartTransaction;
         ExecQuery;

@@ -39,7 +39,7 @@ object PaymentForm: TPaymentForm
     object lblWarning: TLabel
       Left = 1
       Top = 1
-      Width = 335
+      Width = 3
       Height = 13
       Align = alTop
       Alignment = taCenter
@@ -93,7 +93,7 @@ object PaymentForm: TPaymentForm
         item
           AutoFitColWidth = False
           CellButtons = <>
-          DisplayFormat = 'DD/MM/YY'
+          DisplayFormat = 'DD.MM.YY'
           DynProps = <>
           EditButtons = <>
           FieldName = 'DOLG_DATE'
@@ -404,7 +404,7 @@ object PaymentForm: TPaymentForm
       object Label9: TLabel
         Left = 1
         Top = 1
-        Width = 367
+        Width = 64
         Height = 13
         Align = alTop
         Caption = ' '#1055#1088#1080#1084#1077#1095#1072#1085#1080#1077
@@ -651,7 +651,7 @@ object PaymentForm: TPaymentForm
         object Label1: TLabel
           Left = 0
           Top = 0
-          Width = 167
+          Width = 106
           Height = 13
           Align = alTop
           Caption = '  '#1055#1086#1080#1089#1082' '#1072#1073#1086#1085#1077#1085#1090#1072' '#1087#1086':'
@@ -1308,6 +1308,7 @@ object PaymentForm: TPaymentForm
       '<P>.Left'
       '<P>.Top'
       '<P>.Width'
+      'pnlAll.pnlAbonent.<P>.Height'
       'pnlFine.<P>.Width')
     Left = 482
     Top = 352

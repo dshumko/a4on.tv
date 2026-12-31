@@ -91,13 +91,12 @@ object frmRequestDate: TfrmRequestDate
   end
   object trReadQ: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
+    Timeout = 0
     TRParams.Strings = (
       'read'
       'nowait'
       'rec_version'
       'read_committed')
-    TPBMode = tpbDefault
     Left = 180
     Top = 151
   end

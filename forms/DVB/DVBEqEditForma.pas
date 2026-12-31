@@ -65,7 +65,7 @@ begin
         with TFIBQuery.Create(Nil) do
           try
             DataBase := dmMain.dbTV;
-            Transaction := dmMain.GetTransactionForRead;
+            Transaction := dmMain.NewReadTransaction;
             SQL.Text := 'select * from EQUIPMENT_DVB where EQ_TYPE = :EQ_TYPE and EQ_N = :EQ_N ';
             ParamByName('EQ_N').AsString := EQ_N;
             ParamByName('EQ_TYPE').AsInteger := EQ_TYPE;
@@ -92,7 +92,8 @@ begin
             Close;
             Transaction.Commit;
           finally
-            if assigned(Transaction) then Transaction.Free;
+            if assigned(Transaction) then
+              Transaction.Free;
             Free;
           end;
       end;
@@ -104,7 +105,7 @@ begin
             with TFIBQuery.Create(dmMain) do
               try
                 DataBase := dmMain.dbTV;
-                Transaction := dmMain.trWriteQ;
+                Transaction := dmMain.NewWriteTransaction;
                 SQL.Text :=
                   'execute procedure EQUIPMENT_UPD(:EQ_ID, :EQ_N, :EQ_TYPE, :EQ_STATE, :EQ_MAN, :NOTICE, :TEXT_ENCODE)';
                 ParamByName('EQ_ID').AsInteger := id;
@@ -125,6 +126,8 @@ begin
                 Close;
                 Transaction.Commit;
               finally
+                if assigned(Transaction) then
+                  Transaction.Free;
                 Free;
               end;
             result := true;

@@ -228,7 +228,7 @@ begin
     fq := TFIBQuery.Create(Self);
     try
       fq.Database := dmMain.dbTV;
-      fq.Transaction := dmMain.GetTransactionForRead;
+      fq.Transaction := dmMain.NewReadTransaction;
       fq.sql.Text:= 'select Result from Attribute_Check_Uniq(:Type_Id, :Object_Id, :Aid, :Avalue)';
 
       fq.ParamByName('Type_Id').AsInteger := FAttribute.TYPE_ID;

@@ -945,7 +945,7 @@ object BCIForm: TBCIForm
   end
   object trRead: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
+    Timeout = 0
     TRParams.Strings = (
       'read'
       'nowait'
@@ -968,7 +968,7 @@ object BCIForm: TBCIForm
   end
   object trIR: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
+    Timeout = 0
     TRParams.Strings = (
       'read'
       'nowait'
@@ -1089,7 +1089,7 @@ object BCIForm: TBCIForm
   end
   object trRIT: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
+    Timeout = 0
     TRParams.Strings = (
       'read'
       'nowait'

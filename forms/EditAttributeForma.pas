@@ -172,7 +172,7 @@ begin
     fq := TFIBQuery.Create(Self);
     try
       fq.Database := dmMain.dbTV;
-      fq.Transaction := dmMain.GetTransactionForRead;
+      fq.Transaction := dmMain.NewReadTransaction;
       with fq.sql do begin
         Clear;
         add('select first 1');

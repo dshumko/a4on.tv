@@ -180,7 +180,7 @@ begin
     fq := TFIBQuery.Create(self);
     try
       fq.Database := dmMain.dbTV;
-      fq.Transaction := dmMain.trWriteQ;
+      fq.Transaction := dmMain.NewWriteTransaction;
       fq.sql.Text := 'execute block (';
       fq.sql.Add('    NAME D_VARCHAR100 = :NAME,');
       fq.sql.Add('    JSON D_Blob1k = :JSON)');
@@ -203,6 +203,7 @@ begin
       fq.Transaction.Commit;
       fq.Close;
     finally
+      if assigned(fq.Transaction) then fq.Transaction.Free;
       fq.Free;
     end;
   end;

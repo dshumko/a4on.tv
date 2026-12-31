@@ -89,14 +89,14 @@ type
     dsFlats: TFIBDataSet;
     srcFlats: TDataSource;
     ToolButton16: TToolButton;
-    tlb1: TToolBar;
+    tlbPorch: TToolBar;
     btnAddFP: TToolButton;
     btnHouseMap: TToolButton;
     btnMap: TToolButton;
     btn1: TToolButton;
     pnlFlats: TPanel;
     dbgFLATS: TDBGridEh;
-    tlb2: TToolBar;
+    tlbFLATS: TToolBar;
     btnFlatAdd: TToolButton;
     btn5: TToolButton;
     btnFlatDel: TToolButton;
@@ -255,7 +255,9 @@ type
   private
     { Private declarations }
     FCanEdit: Boolean;
+    FCanAttrEdit: Boolean;
     FHidePersonalData: Boolean;
+    FHideSurname: Boolean;
     // FHidePersonalName: Boolean;
     procedure SaveFlatGrid;
     procedure StartAttr(const New: Boolean = True);
@@ -322,7 +324,9 @@ begin
   inherited;
 
   FCanEdit := (dmMain.AllowedAction(rght_Dictionary_full) or dmMain.AllowedAction(rght_Dictionary_Street));
+  FCanAttrEdit := FCanEdit or dmMain.AllowedAction(rght_Dictionary_AtrHOUSE);
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
+  FHideSurname :=  (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
   // FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
   // права пользователей полный доступ или редактирование домов
   actNew.Visible := FCanEdit;
@@ -333,6 +337,11 @@ begin
   actHouseNew.Visible := FCanEdit;
   actHouseEdit.Visible := FCanEdit;
   actHouseDel.Visible := FCanEdit;
+
+  tlbWork.Visible := FCanEdit;
+  tlbAttr.Visible := FCanAttrEdit;
+  tlbPorch.Visible := FCanEdit;
+  tlbFLATS.Visible := FCanEdit;
 
   memHouseNotice.ReadOnly := not FCanEdit;
 
@@ -550,7 +559,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Clear;
       SQL.Add('execute block (HOUSE_ID D_INTEGER = :HOUSE_ID) returns ( CWHAT  D_Varchar10, CCOUNT d_INTEGER) as ');
       SQL.Add('begin ');
@@ -896,14 +905,14 @@ end;
 procedure TStreetForm.btnAttrAddClick(Sender: TObject);
 begin
   inherited;
-  if FCanEdit then
+  if FCanAttrEdit then
     StartAttr;
 end;
 
 procedure TStreetForm.btnAttrDelClick(Sender: TObject);
 begin
   inherited;
-  if FCanEdit and (not dsHousesAttr.FieldByName('O_NAME').IsNull) then
+  if FCanAttrEdit and (not dsHousesAttr.FieldByName('O_NAME').IsNull) then
     if (MessageDlg(Format(rsDeleteWithName, [dsHousesAttr['O_NAME']]), mtConfirmation, [mbYes, mbNo], 0) = mrYes) then
       dsHousesAttr.Delete;
 end;
@@ -911,7 +920,7 @@ end;
 procedure TStreetForm.btnAttrEditClick(Sender: TObject);
 begin
   inherited;
-  if FCanEdit and (not dsHousesAttr.FieldByName('O_NAME').IsNull) then
+  if FCanAttrEdit and (not dsHousesAttr.FieldByName('O_NAME').IsNull) then
     StartAttr(false);
 end;
 
@@ -1132,7 +1141,7 @@ procedure TStreetForm.dbgCustomerColumns1GetCellParams(Sender: TObject; EditMode
 begin
   inherited;
   if (FHidePersonalData) and (not Params.Text.IsEmpty) then
-    Params.Text := HideSurname(Params.Text);
+    Params.Text := HideSurname(Params.Text, FHideSurname);
 end;
 
 procedure TStreetForm.dbgCustomerGetCellParams(Sender: TObject; Column: TColumnEh; AFont: TFont; var Background: TColor;

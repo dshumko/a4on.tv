@@ -129,7 +129,6 @@ type
     edDateEnd: TDBDateTimeEditEh;
     pmFile: TPopupMenu;
     miFileClear: TMenuItem;
-    trWriteQ: TFIBTransaction;
     trReadQ: TFIBTransaction;
     trRead: TFIBTransaction;
     lblText1: TLabel;
@@ -242,6 +241,7 @@ type
     FProcList: string;
     FCheckTypeProc: string;
     FCheckSaveProc: string;
+    FAfterSaveProc: string;
     FFileRequred: Boolean;
     FMonTarif: Extended;
     function FieldsToStr(const str: string): string;
@@ -310,7 +310,8 @@ type
     function CheckAllowedFT(): TProhibitiontType;
     function ExecSQLforFileType(const aCustomerID: Integer; const aFileID: Integer): TFileTypeAddendumResult;
     function ExecCheckSaveSQL(): TFileTypeAddendumResult;
-    function GetProcParams(proc: string; var rSQL: string): TStringDynArray;
+    procedure ExecAfterSaveSQL(const aFileID: Integer; const itsNew: Boolean = true);
+    function GetProcParams(proc: string; var rSQL: string; const isSelect: Boolean = true): TStringDynArray;
     procedure SetProcParamsValue(const aCustomerID: Integer; const aFileID: Integer; qry: TFIBQuery;
       FList: TStringDynArray);
     procedure MakeDebugLog(Module, SQL: string);
@@ -323,7 +324,7 @@ type
     procedure SetTextMRU(cntrl: TDBEditEh);
     procedure SetPassportMRU(cntrl: TDBEditEh);
     procedure SetWorkerMRU(cntrl: TDBEditEh);
-    procedure SetMRUFromSelect(cntrl: TDBEditEh; SQL: string);
+    procedure SetMRUFromSelect(cntrl: TDBEditEh; aSQL: string);
     // procedure CheckRegistration; // отключили проверку прописку пасопрта
   public
     property CustomerInfo: TCustomerInfo read FCustomerInfo write SetCustomerInfo;
@@ -413,6 +414,8 @@ begin
         end
         else
           Result := true;
+
+        ExecAfterSaveSQL(i, ForInsert);
       end
       else
       begin
@@ -872,7 +875,7 @@ begin
 
   if not errors then
   begin
-    ModalResult := mrOk
+    ModalResult := mrOk;
   end
   else
     ModalResult := mrNone;
@@ -1173,6 +1176,7 @@ begin
 
   FCheckTypeProc := dmMain.GetSettingsValue('FT_CHECK_PERMISSIONS');
   FCheckSaveProc := dmMain.GetSettingsValue('FT_CHECK_SAVE');
+  FAfterSaveProc := dmMain.GetSettingsValue('FT_AFTER_SAVE');
 end;
 
 procedure TEditCFileForm.FormDestroy(Sender: TObject);
@@ -1239,13 +1243,15 @@ end;
 procedure TEditCFileForm.SetCustomerInfo(value: TCustomerInfo);
 var
   d, n: Boolean;
+  FHideSurname: Boolean;
 begin
   FCustomerInfo := value;
   if (FCustomerInfo.isJur = 0) then
   begin
     d := dmMain.AllowedAction(rght_Customer_PersonalData);
     n := dmMain.AllowedAction(rght_Customer_PersonalName);
-    FCustomerInfo.FIO := HideFullName(FCustomerInfo.FIO, d, n);
+    FHideSurname := (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
+    FCustomerInfo.FIO := HideFullName(FCustomerInfo.FIO, d, n, FHideSurname);
   end;
 end;
 
@@ -1527,7 +1533,7 @@ begin
       Q := TFIBQuery.Create(Self);
       try
         Q.DataBase := dmMain.dbTV;
-        Q.Transaction := trReadQ;
+        Q.Transaction := dmMain.NewReadTransaction;
         Q.SQL.Text := s;
         Q.Transaction.StartTransaction;
         Q.ExecQuery;
@@ -1543,6 +1549,8 @@ begin
         Q.Close;
         Q.Transaction.Commit;
       finally
+        if assigned(Q.Transaction) then
+          Q.Transaction.Free;
         Q.Free;
       end;
     end
@@ -2418,7 +2426,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := 'delete from Customer_Files where Cf_Id = :FileID';
         ParamByName('FileID').AsInteger := FileID;
         Transaction.StartTransaction;
@@ -2426,6 +2434,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -2587,17 +2597,22 @@ begin
   Query.ParamByName('PN').AsString := n;
 
   MakeDebugLog('CheckInBlackList', Query.SQL.Text);
-
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  if not(Query.FN('O_Name').IsNull) then
-    s := Query.FN('O_Name').AsString + ' ';
-  if not(Query.FN('O_Description').IsNull) then
-    s := s + Query.FN('O_Description').AsString;
-  if not(Query.FN('O_Charfield').IsNull) then
-    s := s + #13#10 + Query.FN('O_Charfield').AsString;
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewReadTransaction; // NewWriteTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    if not(Query.FN('O_Name').IsNull) then
+      s := Query.FN('O_Name').AsString + ' ';
+    if not(Query.FN('O_Description').IsNull) then
+      s := s + Query.FN('O_Description').AsString;
+    if not(Query.FN('O_Charfield').IsNull) then
+      s := s + #13#10 + Query.FN('O_Charfield').AsString;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 
   Result := s.IsEmpty;
 
@@ -2689,54 +2704,59 @@ begin
   end;
 
   MakeDebugLog('FindSamePassport', Query.SQL.Text);
-
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  if not(Query.FN('Surname').IsNull) then
-  begin
-    vSurn := Query.FN('Surname').AsString;
-    edtSURNAME.Text := vSurn;
-  end;
-  if not(Query.FN('Firstname').IsNull) then
-    edtFIRSTNAME.Text := Query.FN('Firstname').AsString;
-  if not(Query.FN('Midlename').IsNull) then
-    edtMIDLENAME.Text := Query.FN('Midlename').AsString;
-
-  if (FShowFlatOwner) then
-  begin
-    if (not(Query.FN('OWN_DOC').IsNull)) then
+  Query.Transaction := dmMain.NewReadTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    if not(Query.FN('Surname').IsNull) then
     begin
-      if Query.FN('OWN_DOC').AsString <> '' then
-      begin
-        if (Query.FN('OWN_DOC').AsString = n) then
-          FOwnerOldState := 1
-        else
-          FOwnerOldState := -1;
-      end
-      else
-      begin
-        FOwnerOldState := -1;
-      end;
+      vSurn := Query.FN('Surname').AsString;
+      edtSURNAME.Text := vSurn;
     end;
-    if FIsLTV and (not Query.FN('OWN_DOC_LTV').IsNull) and (Query.FN('OWN_DOC_LTV').AsInteger = 1) then
-      FOwnerOldState := 1;
-  end;
+    if not(Query.FN('Firstname').IsNull) then
+      edtFIRSTNAME.Text := Query.FN('Firstname').AsString;
+    if not(Query.FN('Midlename').IsNull) then
+      edtMIDLENAME.Text := Query.FN('Midlename').AsString;
 
-  if FullInfo then
-  begin
-    if not(Query.FN('Doc_Reg').IsNull) then
-      edtRegistration.Text := Query.FN('Doc_Reg').AsString;
-    if not(Query.FN('Addr_Registr').IsNull) then
-      edtADRES_REGISTR.Text := Query.FN('Addr_Registr').AsString;
-    if not(Query.FN('Birthday').IsNull) then
-      edtBIRTHDAY.value := Query.FN('Birthday').AsDate;
-    if not(Query.FN('Addr_Birth').IsNull) then
-      edtPlaceBirth.Text := Query.FN('Addr_Birth').AsString;
-    if not(Query.FN('Doc_Date').IsNull) then
-      edtDOCDATE.value := Query.FN('Doc_Date').AsDate;
+    if (FShowFlatOwner) then
+    begin
+      if (not(Query.FN('OWN_DOC').IsNull)) then
+      begin
+        if Query.FN('OWN_DOC').AsString <> '' then
+        begin
+          if (Query.FN('OWN_DOC').AsString = n) then
+            FOwnerOldState := 1
+          else
+            FOwnerOldState := -1;
+        end
+        else
+        begin
+          FOwnerOldState := -1;
+        end;
+      end;
+      if FIsLTV and (not Query.FN('OWN_DOC_LTV').IsNull) and (Query.FN('OWN_DOC_LTV').AsInteger = 1) then
+        FOwnerOldState := 1;
+    end;
+
+    if FullInfo then
+    begin
+      if not(Query.FN('Doc_Reg').IsNull) then
+        edtRegistration.Text := Query.FN('Doc_Reg').AsString;
+      if not(Query.FN('Addr_Registr').IsNull) then
+        edtADRES_REGISTR.Text := Query.FN('Addr_Registr').AsString;
+      if not(Query.FN('Birthday').IsNull) then
+        edtBIRTHDAY.value := Query.FN('Birthday').AsDate;
+      if not(Query.FN('Addr_Birth').IsNull) then
+        edtPlaceBirth.Text := Query.FN('Addr_Birth').AsString;
+      if not(Query.FN('Doc_Date').IsNull) then
+        edtDOCDATE.value := Query.FN('Doc_Date').AsDate;
+    end;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
   end;
-  Query.Close;
-  Query.Transaction.Commit;
 
   chkFOwner.OnClick := nil;
   chkFOwner.Checked := (FOwnerOldState = 1);
@@ -2866,40 +2886,45 @@ begin
     Exit;
 
   QueryClear;
-  Query.Transaction := trWrite;
-  Query.SQL.Add('update or insert into Doc_LIST (Doc_Type, Doc_Number, Doc_Reg, Doc_Date, ');
-  Query.SQL.Add('  Birthday, Addr_Registr, Addr_Birth, PERSONAL_N, Surname, Firstname, Midlename');
-  Query.SQL.Add(IfThen(nf, ', Cf_Id', '') + ')');
-  Query.SQL.Add('values (:Doc_Type, :Doc_Number, :Doc_Reg, :Doc_Date, ');
-  Query.SQL.Add('  :Birthday, :Addr_Registr, :Addr_Birth, :PERSONAL_N, :Surname, :Firstname, :Midlename');
-  Query.SQL.Add(IfThen(nf, ', :Cf_Id', '') + ')');
-  Query.SQL.Add('matching (Doc_Type, Doc_Number)');
+  Query.Transaction := dmMain.NewWriteTransaction;
+  try
+    Query.SQL.Add('update or insert into Doc_LIST (Doc_Type, Doc_Number, Doc_Reg, Doc_Date, ');
+    Query.SQL.Add('  Birthday, Addr_Registr, Addr_Birth, PERSONAL_N, Surname, Firstname, Midlename');
+    Query.SQL.Add(IfThen(nf, ', Cf_Id', '') + ')');
+    Query.SQL.Add('values (:Doc_Type, :Doc_Number, :Doc_Reg, :Doc_Date, ');
+    Query.SQL.Add('  :Birthday, :Addr_Registr, :Addr_Birth, :PERSONAL_N, :Surname, :Firstname, :Midlename');
+    Query.SQL.Add(IfThen(nf, ', :Cf_Id', '') + ')');
+    Query.SQL.Add('matching (Doc_Type, Doc_Number)');
 
-  if nf then
-    Query.ParamByName('Cf_Id').AsInteger := FileID;
+    if nf then
+      Query.ParamByName('Cf_Id').AsInteger := FileID;
 
-  Query.ParamByName('Doc_Type').AsInteger := 1;
-  Query.ParamByName('Doc_Number').AsString := PN;
-  Query.ParamByName('Surname').AsString := Trim(edtSURNAME.Text);
-  Query.ParamByName('Firstname').AsString := Trim(edtFIRSTNAME.Text);
-  Query.ParamByName('Midlename').AsString := Trim(edtMIDLENAME.Text);
-  Query.ParamByName('Doc_Reg').AsString := Trim(edtRegistration.Text);
-  Query.ParamByName('Addr_Registr').AsString := Trim(edtADRES_REGISTR.Text);
-  if not VarIsNull(edtDOCDATE.value) then
-    Query.ParamByName('Doc_Date').AsDate := edtDOCDATE.value;
-  if not VarIsNull(edtBIRTHDAY.value) then
-    Query.ParamByName('Birthday').AsDate := edtBIRTHDAY.value;
-  Query.ParamByName('Addr_Birth').AsString := Trim(edtPlaceBirth.Text);
+    Query.ParamByName('Doc_Type').AsInteger := 1;
+    Query.ParamByName('Doc_Number').AsString := PN;
+    Query.ParamByName('Surname').AsString := Trim(edtSURNAME.Text);
+    Query.ParamByName('Firstname').AsString := Trim(edtFIRSTNAME.Text);
+    Query.ParamByName('Midlename').AsString := Trim(edtMIDLENAME.Text);
+    Query.ParamByName('Doc_Reg').AsString := Trim(edtRegistration.Text);
+    Query.ParamByName('Addr_Registr').AsString := Trim(edtADRES_REGISTR.Text);
+    if not VarIsNull(edtDOCDATE.value) then
+      Query.ParamByName('Doc_Date').AsDate := edtDOCDATE.value;
+    if not VarIsNull(edtBIRTHDAY.value) then
+      Query.ParamByName('Birthday').AsDate := edtBIRTHDAY.value;
+    Query.ParamByName('Addr_Birth').AsString := Trim(edtPlaceBirth.Text);
 
-  if (pnlMobile.Visible) then
-    Query.ParamByName('PERSONAL_N').AsString := edtMobile.Text;
+    if (pnlMobile.Visible) then
+      Query.ParamByName('PERSONAL_N').AsString := edtMobile.Text;
 
-  MakeDebugLog('SaveDocument', Query.SQL.Text);
+    MakeDebugLog('SaveDocument', Query.SQL.Text);
 
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  Query.Close;
-  Query.Transaction.Commit;
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 end;
 
 procedure TEditCFileForm.SavePhone;
@@ -2946,7 +2971,6 @@ begin
   phone := edtMobile.Text;
 
   QueryClear;
-  Query.Transaction := trWrite;
   Query.SQL.Add('execute procedure Customer_Contacts_Iu(:Customer_Id, :Cc_Value, :Cc_Type, :Cc_Notice, :Cc_Notify)');
   Query.ParamByName('Customer_Id').AsInteger := FCustomerInfo.CUSTOMER_ID;
   Query.ParamByName('Cc_Value').AsString := phone;
@@ -2954,47 +2978,53 @@ begin
   Query.ParamByName('Cc_Notice').AsString := Trim(s);
   Query.ParamByName('Cc_Notify').AsInteger := 1;
 
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewWriteTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    Query.Close;
+    Query.Transaction.Commit;
 
-  if chkWA.Checked then
-  begin
-    phone := DigitsOnly(phone);
-    if Copy(phone, 1, 1) = '8' then
+    if chkWA.Checked then
     begin
-      if (dmMain.CompanyCountry = 'BY') then
+      phone := DigitsOnly(phone);
+      if Copy(phone, 1, 1) = '8' then
       begin
-        phone := '375' + Copy(phone, 2, 255);
-      end
-      else
-        phone := '7' + Copy(phone, 2, 255);
+        if (dmMain.CompanyCountry = 'BY') then
+        begin
+          phone := '375' + Copy(phone, 2, 255);
+        end
+        else
+          phone := '7' + Copy(phone, 2, 255);
+      end;
+
+      Query.ParamByName('Customer_Id').AsInteger := FCustomerInfo.CUSTOMER_ID;
+      Query.ParamByName('Cc_Value').AsString := phone;
+      Query.ParamByName('Cc_Type').AsInteger := 10;
+      Query.ParamByName('Cc_Notice').AsString := Trim(s);
+      Query.ParamByName('Cc_Notify').AsInteger := 1;
+      Query.Transaction.StartTransaction;
+      Query.ExecQuery;
+      Query.Close;
+      Query.Transaction.Commit;
     end;
 
-    Query.ParamByName('Customer_Id').AsInteger := FCustomerInfo.CUSTOMER_ID;
-    Query.ParamByName('Cc_Value').AsString := phone;
-    Query.ParamByName('Cc_Type').AsInteger := 10;
-    Query.ParamByName('Cc_Notice').AsString := Trim(s);
-    Query.ParamByName('Cc_Notify').AsInteger := 1;
-    Query.Transaction.StartTransaction;
-    Query.ExecQuery;
-    Query.Close;
-    Query.Transaction.Commit;
-  end;
-
-  if (not edtEMAIL.IsEmpty) then
-  begin
-    phone := edtEMAIL.Text;
-    Query.ParamByName('Customer_Id').AsInteger := FCustomerInfo.CUSTOMER_ID;
-    Query.ParamByName('Cc_Value').AsString := phone;
-    Query.ParamByName('Cc_Type').AsInteger := 2;
-    Query.ParamByName('Cc_Notice').AsString := Trim(s);
-    Query.ParamByName('Cc_Notify').AsInteger := 1;
-    Query.Transaction.StartTransaction;
-    Query.ExecQuery;
-    Query.Close;
-    Query.Transaction.Commit;
+    if (not edtEMAIL.IsEmpty) then
+    begin
+      phone := edtEMAIL.Text;
+      Query.ParamByName('Customer_Id').AsInteger := FCustomerInfo.CUSTOMER_ID;
+      Query.ParamByName('Cc_Value').AsString := phone;
+      Query.ParamByName('Cc_Type').AsInteger := 2;
+      Query.ParamByName('Cc_Notice').AsString := Trim(s);
+      Query.ParamByName('Cc_Notify').AsInteger := 1;
+      Query.Transaction.StartTransaction;
+      Query.ExecQuery;
+      Query.Close;
+      Query.Transaction.Commit;
+    end;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
   end;
 end;
 
@@ -3020,7 +3050,7 @@ begin
     Exit;
 
   QueryClear;
-  Query.Transaction := trWrite;
+
   Query.SQL.Add('update Customer ');
   Query.SQL.Add('set Surname = :Surname,');
   Query.SQL.Add('    Firstname = :Firstname,');
@@ -3051,11 +3081,16 @@ begin
     Query.ParamByName('Adres_Registr').AsString := Trim(edtADRES_REGISTR.Text);
 
   MakeDebugLog('UpdateCustomerInfo', Query.SQL.Text);
-
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewWriteTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 end;
 
 function TEditCFileForm.HasErrorInPhone: Boolean;
@@ -3226,7 +3261,7 @@ begin
   s := Trim(edtSURNAME.Text + ' ' + edtFIRSTNAME.Text + ' ' + edtMIDLENAME.Text);
 
   QueryClear;
-  Query.Transaction := trWrite;
+
   Query.SQL.Add('execute block (');
   Query.SQL.Add('    Customer_ID   integer = :Customer_ID,');
   Query.SQL.Add('    OWNER_NAME D_VARCHAR100 = :OWNER_NAME,');
@@ -3262,11 +3297,16 @@ begin
   Query.ParamByName('MOBILE').AsString := edtMobile.Text;
 
   MakeDebugLog('SaveFlatOwner', Query.SQL.Text);
-
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
+  Query.Transaction := dmMain.NewWriteTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
     Query.Close;
-  Query.Transaction.Commit;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 end;
 
 procedure TEditCFileForm.AddOrOffService;
@@ -3287,7 +3327,6 @@ begin
       begin
         try
           DataBase := dmMain.dbTV;
-          Transaction := trWriteQ;
 
           if (not FIsLTV) then
           begin
@@ -3521,11 +3560,14 @@ begin
 
           MakeDebugLog('AddOrOffService', SQL.Text);
 
+          Transaction := dmMain.NewWriteTransaction;
           Transaction.StartTransaction;
           ExecQuery;
           Close;
           Transaction.Commit;
         finally
+          if assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
       end;
@@ -3559,7 +3601,6 @@ begin
         begin
           try
             DataBase := dmMain.dbTV;
-            Transaction := trWriteQ;
             SQL.Text := 'execute block (';
             SQL.Add('  CUSTOMER_ID     D_INTEGER = :CUSTOMER_ID,');
             SQL.Add('  OLD_CUSTOMER_ID D_INTEGER = :OLD_CUSTOMER_ID,');
@@ -3742,11 +3783,14 @@ begin
 
             MakeDebugLog('MoveService', SQL.Text);
 
+            Transaction := dmMain.NewWriteTransaction;
             Transaction.StartTransaction;
             ExecQuery;
             Close;
             Transaction.Commit;
           finally
+            if assigned(Transaction) then
+              Transaction.Free;
             Free;
           end;
         end;
@@ -3780,7 +3824,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+
         SQL.Clear;
         SQL.Add('execute procedure Add_Single_Service(:CUSTOMER_ID, :SERVICE_ID, :QNT, :SrvDate, :NOTICE, null);');
 
@@ -3806,11 +3850,14 @@ begin
 
         MakeDebugLog('AddSingleSrv', SQL.Text);
 
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -3840,7 +3887,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+
         SQL.Text := 'execute block (';
         SQL.Add('    RQ_ID    integer = :RQ_ID ,');
         SQL.Add('    CUSTOMER_ID    integer = :CUSTOMER_ID,');
@@ -3939,11 +3986,14 @@ begin
 
         MakeDebugLog('MakeBidPayment', SQL.Text);
 
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -3963,7 +4013,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := trReadQ;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Add('select first 1 CUSTOMER_ID, cust_code, Account_NO');
       if FShowFlatOwner then
       begin
@@ -3992,6 +4042,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -4003,7 +4055,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := trWriteQ;
+
       SQL.Add('update customer set Secret = :pswd where Customer_Id = :CID and coalesce(SECRET, '''') = ''''');
       ParamByName('CID').AsInteger := CustomerInfo.CUSTOMER_ID;
       ParamByName('pswd').AsString := TNetEncoding.Base64.EncodeBytesToString
@@ -4011,11 +4063,14 @@ begin
 
       MakeDebugLog('SetPasswordIfEmpty', SQL.Text);
 
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       ExecQuery;
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -4038,7 +4093,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+
         SQL.Text := 'EXECUTE PROCEDURE IBE$RENEGOTIATION(:CUSTOMER_ID, :CONTR_N, :CONTR_DATE, :forSRV, :NOTICE)';
         ParamByName('Customer_Id').AsInteger := CustomerInfo.CUSTOMER_ID;
         ParamByName('forSRV').AsString := Trim(edtText.Text);
@@ -4057,11 +4112,14 @@ begin
 
         MakeDebugLog('Renegotiation', SQL.Text);
 
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -4093,12 +4151,17 @@ begin
   end;
 
   MakeDebugLog('CheckPromo', Query.SQL.Text);
-
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  alert := Query.FN('CNT').AsInteger > 0;
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewReadTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    alert := Query.FN('CNT').AsInteger > 0;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 
   if (alert) then
     ShowMessage(rsPromoWarning);
@@ -4117,11 +4180,16 @@ begin
 
   MakeDebugLog('ToJudge', Query.SQL.Text);
 
-  Query.Transaction := trWrite;
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewWriteTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 end;
 
 function TEditCFileForm.CheckEnoughMoney: Boolean;
@@ -4148,7 +4216,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+
         SQL.Text := 'execute procedure IBE$EnoughMoney(:CUSTOMER_ID, :SET_DATE, :Service_Id, :SRV_OFF);';
         ParamByName('Customer_Id').AsInteger := CustomerInfo.CUSTOMER_ID;
         if not VarIsNull(edDateSrv.value) then
@@ -4158,12 +4226,15 @@ begin
 
         MakeDebugLog('CheckEnoughMoney', SQL.Text);
 
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Result := (FN('enough').AsInteger = 1);
         Close;
         Transaction.Rollback;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -4215,11 +4286,16 @@ begin
 
   MakeDebugLog('CreateTask', Query.SQL.Text);
 
-  Query.Transaction := trWrite;
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewWriteTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 end;
 
 procedure TEditCFileForm.SetInfoFromRequest;
@@ -4249,26 +4325,31 @@ begin
   Query.SQL.Add('     from payment p where p.customer_id = r.rq_customer and p.Rq_Id = r.rq_id), 0) PAYED');
   Query.SQL.Add('from request r where r.Rq_Id = :rq_id');
   Query.ParamByName('rq_id').AsInteger := r;
-  Query.Transaction := trReadQ;
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  if Query.RecordCount > 0 then
-  begin
-    COST := Query.FieldByName('COST').AsDouble;
-    SRV_COST := Query.FieldByName('SRV_COST').AsDouble;
-    PAYED := Query.FieldByName('PAYED').AsDouble;
-    if Query.FieldByName('customer_id').AsInteger > 0 then
+  Query.Transaction := dmMain.NewReadTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    if Query.RecordCount > 0 then
     begin
-      if (not FFileTypeName.Contains('ШТРАФ')) and
-        (Query.FieldByName('customer_id').AsInteger <> FCustomerInfo.CUSTOMER_ID) then
+      COST := Query.FieldByName('COST').AsDouble;
+      SRV_COST := Query.FieldByName('SRV_COST').AsDouble;
+      PAYED := Query.FieldByName('PAYED').AsDouble;
+      if Query.FieldByName('customer_id').AsInteger > 0 then
       begin
-        HasError := true;
-        CnErrors.SetError(ednBid, 'Эта заявка для другого абонента', iaMiddleLeft, bsNeverBlink);
+        if (not FFileTypeName.Contains('ШТРАФ')) and
+          (Query.FieldByName('customer_id').AsInteger <> FCustomerInfo.CUSTOMER_ID) then
+        begin
+          HasError := true;
+          CnErrors.SetError(ednBid, 'Эта заявка для другого абонента', iaMiddleLeft, bsNeverBlink);
+        end;
       end;
     end;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
   end;
-  Query.Close;
-  Query.Transaction.Commit;
 
   if HasError then
   begin
@@ -4310,13 +4391,18 @@ begin
   Query.SQL.Add(' from Request_Executors e inner join worker w on (e.Exec_Id = w.Worker_Id)');
   Query.SQL.Add(' where e.Rq_Id = :rq_id');
   Query.ParamByName('rq_id').AsInteger := r;
-  Query.Transaction := trReadQ;
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  if (not Query.FieldByName('FIO').IsNull) then
-    FWorker := Query.FieldByName('FIO').AsString;
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewReadTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    if (not Query.FieldByName('FIO').IsNull) then
+      FWorker := Query.FieldByName('FIO').AsString;
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 end;
 
 function TEditCFileForm.IsDecoderText(edt: TDBEditEh): Boolean;
@@ -4369,7 +4455,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trReadQ;
+        Transaction := dmMain.NewReadTransaction;
 
         SQL.Clear;
         SQL.Add('select d.Eq_N, c.House_Id, c.flat_no, c.customer_id, c.account_no');
@@ -4398,6 +4484,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -4455,7 +4543,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trReadQ;
+        Transaction := dmMain.NewReadTransaction;
 
         SQL.Text := 'select enough from ibe$check_lan_block(:customer_id, :date_s, :date_e)';
 
@@ -4468,6 +4556,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -4500,7 +4590,6 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
 
         SQL.Text := 'execute procedure IBE$MAKEBLOCK(:Customer_Id, :DATE_B, :DATE_E, :NOTICE, :CONTR_N);';
 
@@ -4511,12 +4600,14 @@ begin
         ParamByName('CONTR_N').AsString := edtContract.Text;
 
         MakeDebugLog('MakeBlock', SQL.Text);
-
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -4555,11 +4646,13 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+
         SQL.Text := 'select srvName, OFFSRVNAME from IBE$MAKEBLOCK_SRV(:Customer_Id, :DATE_B, :DATE_E)';
         ParamByName('Customer_Id').AsInteger := CustomerInfo.CUSTOMER_ID;
         ParamByName('DATE_B').AsDate := edDateBegin.value;
         ParamByName('DATE_E').AsDate := edDateEnd.value;
+
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         if not FN('srvName').IsNull then
@@ -4569,6 +4662,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -4590,7 +4685,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := trReadQ;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select M_Tarif from Get_Tarif_Sum_Customer_Srv(:Customer_Id, null, CURRENT_DATE)';
       ParamByName('Customer_Id').AsInteger := CustomerInfo.CUSTOMER_ID;
       Transaction.StartTransaction;
@@ -4600,6 +4695,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -4624,7 +4721,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trReadQ;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text :=
           'select list(s.Shortname) lst from Subscr_hist ss inner join services s on (s.Service_Id = ss.Serv_Id) ';
         SQL.Add(' where ss.Customer_Id = :CUSTOMER_ID and current_date between ss.Date_From and ss.Date_To ');
@@ -4637,6 +4734,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -4669,7 +4768,6 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
 
         SQL.Text := 'execute procedure IBE$MAKEPROMO(:Customer_Id, :DATE_B, :DATE_E, :NOTICE, :CONTR_N, :TEXT);';
 
@@ -4681,12 +4779,14 @@ begin
         ParamByName('TEXT').AsString := lcbService.Text;
 
         MakeDebugLog('MakePromo', SQL.Text);
-
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -4741,13 +4841,19 @@ begin
   Query.SQL.Add('where cf.customer_id = :CID and (cf.Name like :pn or cf.Notice like :pn)');
   Query.ParamByName('CID').AsInteger := FCustomerInfo.CUSTOMER_ID;
   Query.ParamByName('pn').AsString := '%' + PN + '%';
-  Query.Transaction := trReadQ;
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  if not Query.FN('cnt').IsNull then
-    Result := (Query.FN('cnt').AsInteger > 0);
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewReadTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    if not Query.FN('cnt').IsNull then
+      Result := (Query.FN('cnt').AsInteger > 0);
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
+
 end;
 
 procedure TEditCFileForm.SetImageFromImageList();
@@ -4784,13 +4890,18 @@ begin
   Query.SQL.Add(' where customer_id = :CID and CF_TYPE = :FT and cast(Added_On as Date) = current_date');
   Query.ParamByName('CID').AsInteger := FCustomerInfo.CUSTOMER_ID;
   Query.ParamByName('FT').AsInteger := dbluFileType.value;
-  Query.Transaction := trReadQ;
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  if not Query.FN('cnt').IsNull then
-    ShowWarning := (Query.FN('cnt').AsInteger > 0);
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewReadTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    if not Query.FN('cnt').IsNull then
+      ShowWarning := (Query.FN('cnt').AsInteger > 0);
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 
   if ShowWarning then
     Result := dbluFileType.Text + ' такой тип сегодня уже добавляли абоненту';
@@ -4814,16 +4925,21 @@ begin
     Query.SQL.Add('select State_Date from Subscr_Serv where Customer_Id = :CID and Serv_Id = :SID');
     Query.ParamByName('CID').AsInteger := FCustomerInfo.CUSTOMER_ID;
     Query.ParamByName('SID').AsInteger := lcbService.value;
-    Query.Transaction := trReadQ;
-    Query.Transaction.StartTransaction;
-    Query.ExecQuery;
-    if not Query.FN('State_Date').IsNull then
-    begin
-      if VarToDateTime(edDateSrv.value) < Query.FN('State_Date').AsDate then
-        Result := 'Дата не может быть раньше чем ' + FormatDateTime('dd.mm.yyyy', Query.FN('State_Date').AsDate);
+    Query.Transaction := dmMain.NewReadTransaction;
+    try
+      Query.Transaction.StartTransaction;
+      Query.ExecQuery;
+      if not Query.FN('State_Date').IsNull then
+      begin
+        if VarToDateTime(edDateSrv.value) < Query.FN('State_Date').AsDate then
+          Result := 'Дата не может быть раньше чем ' + FormatDateTime('dd.mm.yyyy', Query.FN('State_Date').AsDate);
+      end;
+      Query.Close;
+      Query.Transaction.Commit;
+    finally
+      if assigned(Query.Transaction) then
+        Query.Transaction.Free;
     end;
-    Query.Close;
-    Query.Transaction.Commit;
   end;
 end;
 
@@ -5239,7 +5355,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := trWriteQ;
+
       SQL.Text := 'execute block (';
       SQL.Add('  CUSTOMER_ID D_integer     = :CUSTOMER_ID,');
       SQL.Add('  DECODER_N   D_DECODER     = :DECODER_N,');
@@ -5357,11 +5473,14 @@ begin
 
       MakeDebugLog('MoveDVB', SQL.Text);
 
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       ExecQuery;
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -5401,7 +5520,6 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
 
         SQL.Text := 'execute procedure IBE$MAKEUNBLOCK(:Customer_Id, :DATE_B, :NOTICE, :CONTR_N);';
 
@@ -5411,12 +5529,14 @@ begin
         ParamByName('CONTR_N').AsString := edtContract.Text;
 
         MakeDebugLog('UnMakeBlock', SQL.Text);
-
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -5449,13 +5569,15 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+
         SQL.Text := 'select srvName, OFFSRVNAME from IBE$MAKEUNBLOCK_SRV(:Customer_Id, :DATE_B)';
         ParamByName('Customer_Id').AsInteger := CustomerInfo.CUSTOMER_ID;
         if (pnlPeriod.Visible) and (not VarIsNull(edDateBegin.value)) then
           ParamByName('DATE_B').AsDate := edDateBegin.value
         else
           ParamByName('DATE_B').AsDate := Date();
+
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         if not FN('srvName').IsNull then
@@ -5465,6 +5587,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -5582,7 +5706,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trReadQ;
+        Transaction := dmMain.NewReadTransaction;
 
         SQL.Clear;
         SQL.Add('select * from IBE$MAKEUNBLOCK_SRV(:Customer_Id, current_date)');
@@ -5602,6 +5726,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -5633,7 +5759,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trReadQ;
+        Transaction := dmMain.NewReadTransaction;
 
         SQL.Clear;
         SQL.Add('execute block( CUSTOMER_ID D_INTEGER = :CUSTOMER_ID, Date_S D_DATE = :Date_S)');
@@ -5660,6 +5786,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -5679,7 +5807,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+
       SQL.Clear;
       SQL.Add('update PAYMENT set               ');
       SQL.Add('  PAY_SUM = :PAY_SUM           ');
@@ -5700,12 +5828,15 @@ begin
 
       MakeDebugLog('UpdatePayment', SQL.Text);
 
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       ExecQuery;
       Close;
       Transaction.Commit;
       Result := true;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -5725,7 +5856,6 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
 
         SQL.Text := 'execute procedure Ibe$Payorder(:FT, :CI, :PD, :PS, :N, :ON, :PDN, :FS)';
         ParamByName('FT').AsString := FFileTypeName;
@@ -5748,11 +5878,14 @@ begin
 
         MakeDebugLog('PaymentOrder', SQL.Text);
 
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -5776,7 +5909,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+
         SQL.Text := 'execute procedure Ibe$InstallmentPay(:FT, :CI, :COST, :MC, :N, :SD)';
         ParamByName('FT').AsString := FFileTypeName;
         ParamByName('CI').AsInteger := CustomerInfo.CUSTOMER_ID;
@@ -5786,12 +5919,14 @@ begin
         // ParamByName('SD').AsDate := edDateBegin.value;
 
         MakeDebugLog('InstallmentPay', SQL.Text);
-
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -5822,19 +5957,23 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := trWriteQ;
+
       SQL.Text :=
         'execute procedure Add_Subscr_Service(:Customer_Id, 819519, 650507, current_date, :NOTICE, 1, :CONTR_N, null, 0);';
       ParamByName('Customer_Id').AsInteger := CustomerInfo.CUSTOMER_ID;
       ParamByName('NOTICE').AsString := mmoDesc.Lines.Text;
       ParamByName('CONTR_N').AsString := edtContract.Text;
+
       MakeDebugLog('ADD_RT', SQL.Text);
 
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       ExecQuery;
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -5878,7 +6017,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'select o.O_ID, o.O_NAME ' +
           '  , iif(exists(select first 1 Cf_Id from CUSTOMER_FILES where Customer_Id = :CID and Cf_Type = o.O_Id order by CF_ID desc), 1, 0) ALLOW '
           + '  from OBJECTS o  where O_TYPE = 33 and o.O_ID = :AFT';
@@ -5894,6 +6033,7 @@ begin
         end;
         Close;
         Transaction.Commit;
+        Transaction.Free;
       finally
         Free;
       end;
@@ -5910,7 +6050,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'select Prohibit, Prohibit_text from ' + FCheckTypeProc + '(:CUSTOMER_ID, :FileType_ID)';
         ParamByName('CUSTOMER_ID').AsInteger := FCustomerInfo.CUSTOMER_ID;
         ParamByName('FileType_ID').AsInteger := dbluFileType.value;
@@ -5928,6 +6068,7 @@ begin
         Close;
         Transaction.Commit;
       finally
+        Transaction.Free;
         Free;
       end;
     end;
@@ -5953,29 +6094,37 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trReadQ;
         SQL.Text := 'select BLNG_ID from billing where customer_id = :CID';
         ParamByName('CID').AsInteger := CustomerInfo.CUSTOMER_ID;
+
+        Transaction := dmMain.NewReadTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         if not FN('BLNG_ID').IsNull then
           id := FN('BLNG_ID').AsInteger;
         Close;
         Transaction.Commit;
+        if assigned(Transaction) then
+          Transaction.Free;
 
         // удалім другіе запісі, еслі оні есть
         if id <> -1 then
         begin
-          Transaction := trWriteQ;
           SQL.Text := 'delete from billing where customer_id = :CID and BLNG_ID <> :ID';
           ParamByName('CID').AsInteger := CustomerInfo.CUSTOMER_ID;
           ParamByName('ID').AsInteger := id;
+
+          Transaction := dmMain.NewWriteTransaction;
           Transaction.StartTransaction;
           ExecQuery;
           Close;
           Transaction.Commit;
+          if assigned(Transaction) then
+            Transaction.Free;
         end;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -5990,14 +6139,17 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trWriteQ;
         SQL.Add('update billing set blocked = 0 where BLNG_ID = :BLNG_ID');
         ParamByName('BLNG_ID').AsInteger := CustomerInfo.CUSTOMER_ID;
+
+        Transaction := dmMain.NewWriteTransaction;
         Transaction.StartTransaction;
         ExecQuery;
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -6042,7 +6194,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := trReadQ;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select first 1 a.Mac, a.Serial, a.Name from Appliance a ' +
         ' where a.Own_Id = :CID and a.Own_Type = 1 and a.Name like ''%' + st + '%''';
       ParamByName('CID').AsInteger := FCustomerInfo.CUSTOMER_ID;
@@ -6065,6 +6217,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -6084,25 +6238,34 @@ begin
   end;
   Query.ParamByName('CID').AsInteger := FCustomerInfo.CUSTOMER_ID;
   Query.ParamByName('FT').AsInteger := TypeID;
-  Query.Transaction := trReadQ;
-  Query.Transaction.StartTransaction;
-  Query.ExecQuery;
-  if not Query.FN('cnt').IsNull then
-    Result := (Query.FN('cnt').AsInteger > 0);
-  Query.Close;
-  Query.Transaction.Commit;
+  Query.Transaction := dmMain.NewReadTransaction;
+  try
+    Query.Transaction.StartTransaction;
+    Query.ExecQuery;
+    if not Query.FN('cnt').IsNull then
+      Result := (Query.FN('cnt').AsInteger > 0);
+    Query.Close;
+    Query.Transaction.Commit;
+  finally
+    if assigned(Query.Transaction) then
+      Query.Transaction.Free;
+  end;
 end;
 
-function TEditCFileForm.GetProcParams(proc: string; var rSQL: string): TStringDynArray;
+function TEditCFileForm.GetProcParams(proc: string; var rSQL: string; const isSelect: Boolean = true): TStringDynArray;
 var
   c: Integer;
 begin
-  rSQL := 'select * from ' + proc + '(';
+  if isSelect then
+    rSQL := 'select * from ' + proc + '('
+  else
+    rSQL := 'execute procedure ' + proc + '(';
+
   with TFIBQuery.Create(Self) do
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := trReadQ;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'SELECT p.Rdb$Parameter_Name FLD FROM rdb$procedure_parameters p ' + //
         ' WHERE p.Rdb$Procedure_Name = :ProcName and p.Rdb$Parameter_Type = 0 ' + //
         ' order by p.Rdb$Parameter_Number';
@@ -6125,6 +6288,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -6258,6 +6423,38 @@ begin
     ShowMessage('Ошибка установки параметров: ' + #13#10 + err);
 end;
 
+procedure TEditCFileForm.ExecAfterSaveSQL(const aFileID: Integer; const itsNew: Boolean);
+var
+  FieldList: TStringDynArray;
+  Q: TFIBQuery;
+  vSql: string;
+  i: Integer;
+begin
+  if FAfterSaveProc.IsEmpty then
+    Exit;
+
+  FieldList := GetProcParams(FAfterSaveProc, vSql, False);
+  Q := TFIBQuery.Create(Self);
+  try
+    Q.DataBase := dmMain.dbTV;
+
+    Q.SQL.Text := vSql;
+    SetProcParamsValue(FCustomerInfo.CUSTOMER_ID, aFileID, Q, FieldList);
+    if Q.ParamExist('ITSNEW', i) then
+      Q.ParamByName('ITSNEW').AsInteger := IfThen(itsNew,1,0);
+
+    Q.Transaction := dmMain.NewWriteTransaction;
+    Q.Transaction.StartTransaction;
+    Q.ExecQuery;
+    Q.Close;
+    Q.Transaction.Commit;
+  finally
+    if assigned(Q.Transaction) then
+      Q.Transaction.Free;
+    Q.Free;
+  end;
+end;
+
 function TEditCFileForm.ExecCheckSaveSQL(): TFileTypeAddendumResult;
 var
   FieldList: TStringDynArray;
@@ -6279,9 +6476,11 @@ begin
   Q := TFIBQuery.Create(Self);
   try
     Q.DataBase := dmMain.dbTV;
-    Q.Transaction := trWriteQ;
+
     Q.SQL.Text := vSql;
     SetProcParamsValue(FCustomerInfo.CUSTOMER_ID, FFileType, Q, FieldList);
+
+    Q.Transaction := dmMain.NewReadTransaction;
     Q.Transaction.StartTransaction;
     Q.ExecQuery;
     if (Q.FieldIndex['PROHIBIT_TEXT'] >= 0) and (not Q.FN('PROHIBIT_TEXT').IsNull) then
@@ -6291,6 +6490,8 @@ begin
     Q.Close;
     Q.Transaction.Commit;
   finally
+    if assigned(Q.Transaction) then
+      Q.Transaction.Free;
     Q.Free;
   end;
 end;
@@ -6327,12 +6528,13 @@ begin
     Q := TFIBQuery.Create(Self);
     try
       Q.DataBase := dmMain.dbTV;
-      Q.Transaction := trWriteQ;
+
       Q.SQL.Text := vSql;
       SetProcParamsValue(aCustomerID, aFileID, Q, FieldList);
 
       MakeDebugLog('ExecSQLforFileType', Q.SQL.Text);
 
+      Q.Transaction := dmMain.NewWriteTransaction;
       Q.Transaction.StartTransaction;
       Q.ExecQuery;
       vSql := '';
@@ -6350,6 +6552,8 @@ begin
       Q.Close;
       Q.Transaction.Commit;
     finally
+      if assigned(Q.Transaction) then
+        Q.Transaction.Free;
       Q.Free;
     end;
 
@@ -6549,7 +6753,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := trReadQ;
+        Transaction := dmMain.NewReadTransaction;
 
         SQL.Text := 'execute block (FT integer = :FT, CID integer = :CID)' //
           + ' returns ( FLD varchar(255), VAL varchar(255)) as begin' //
@@ -6571,6 +6775,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -6706,25 +6912,35 @@ begin
   SetMRUFromSelect(cntrl, 'Select distinct Surname MRU from worker where Working = 1 order by Surname');
 end;
 
-procedure TEditCFileForm.SetMRUFromSelect(cntrl: TDBEditEh; SQL: string);
+procedure TEditCFileForm.SetMRUFromSelect(cntrl: TDBEditEh; aSQL: string);
 begin
-  if SQL.IsEmpty then
+  if aSQL.IsEmpty then
     Exit;
 
-  dmMain.qRead.SQL.Clear;
-  dmMain.qRead.SQL.Add(SQL);
-  if Assigned(dmMain.qRead.FindParam('CID')) then
-    dmMain.qRead.ParamByName('CID').AsInteger := FCustomerInfo.CUSTOMER_ID;
-  dmMain.qRead.Transaction.StartTransaction;
-  dmMain.qRead.ExecQuery;
-  while not dmMain.qRead.EOF do
+  with TFIBQuery.Create(Self) do
   begin
-    if not dmMain.qRead.FieldByName('MRU').IsNull then
-      cntrl.MRUList.Items.Add(dmMain.qRead['MRU'].AsString);
-    dmMain.qRead.Next;
+    try
+      DataBase := dmMain.dbTV;
+      Transaction := dmMain.NewReadTransaction;
+      SQL.Text := aSQL;
+      if assigned(FindParam('CID')) then
+        ParamByName('CID').AsInteger := FCustomerInfo.CUSTOMER_ID;
+      Transaction.StartTransaction;
+      ExecQuery;
+      while not EOF do
+      begin
+        if not FieldByName('MRU').IsNull then
+          cntrl.MRUList.Items.Add(FieldByName('MRU').AsString);
+        Next;
+      end;
+      Close;
+      Transaction.Commit;
+    finally
+      if assigned(Transaction) then
+        Transaction.Free;
+      Free;
+    end;
   end;
-  dmMain.qRead.Close;
-  dmMain.qRead.Transaction.Commit;
 end;
 
 end.

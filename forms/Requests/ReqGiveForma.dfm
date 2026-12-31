@@ -98,7 +98,7 @@ object ReqGiveForm: TReqGiveForm
     EditButtons = <>
     TabOrder = 0
     Visible = True
-    EditFormat = 'DD/MM/YYYY HH:NN'
+    EditFormat = 'DD.MM.YYYY HH:NN'
   end
   object dbGrid: TDBGridEh
     Left = 0

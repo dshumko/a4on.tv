@@ -305,7 +305,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select count(*) wcnt from wire w where w.Point_S = :ns and w.Point_E = :ne';
       if FMainLink.NODE_ID > 0 then
         ParamByName('ns').AsInteger := FMainLink.NODE_ID

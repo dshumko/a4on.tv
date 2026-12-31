@@ -217,8 +217,10 @@ type
     procedure HideWarningMessage;
     procedure FindSamePassport;
     function DocNumberOk: Boolean;
-    function ValidateData: Boolean; override;
+    procedure SavePorchFloor;
+    procedure SaveContacts(const CID: Integer);
   public
+    function ValidateData: Boolean; override;
     procedure InitForm; override;
     procedure OpenData; override;
     procedure CloseData; override;
@@ -343,7 +345,7 @@ begin
   dsCustomerMEM['DocType'] := 1;
   edtSecret.Text := GenPassword(8);
 
-  //SetControlsVisibility;
+  // SetControlsVisibility;
 
   // pnlPassport.Visible := ;
   actScan.Enabled := DirectoryExists(ExtractFileDir(Application.ExeName) + '\smartid');
@@ -460,7 +462,7 @@ begin
       edFLOOR.Text := Query.FN('FLOOR_N').AsString;
     if not(Query.FN('ACCOUNT_NO').IsNull) then
     begin
-      ShowWarningMessage(rsSAME_ADRES + rsEOL + Format(rsCustomerInfo, [Query.FN('ACCOUNT_NO').AsString,
+      ShowWarningMessage(rsSAME_ADDRESS + rsEOL + Format(rsCustomerInfo, [Query.FN('ACCOUNT_NO').AsString,
         Query.FN('DOGOVOR_NO').AsString, Query.FN('FIO').AsString, Query.FN('DEBT_SUM').AsString,
         Query.FN('CUST_STATE_DESCR').AsString]));
     end;
@@ -572,12 +574,12 @@ begin
     dsContacts.Open;
 
   Contact.CustID := -1;
-  Contact.cID := 1; // мобила
+  Contact.CID := 1; // мобила
   Contact.Notify := 1; // уведомлять
   if EditContact(Contact) then
   begin
     dsContacts.Insert;
-    dsContacts['CC_TYPE'] := Contact.cID;
+    dsContacts['CC_TYPE'] := Contact.CID;
     dsContacts['CC_VALUE'] := Contact.Contact;
     dsContacts['CC_NOTICE'] := Contact.notice;
     dsContacts['Cc_Notify'] := (Contact.Notify = 1);
@@ -610,7 +612,7 @@ begin
     dsContacts.Open;
   if dsContacts.RecordCount > 0 then
   begin
-    Contact.cID := dsContacts['CC_TYPE'];
+    Contact.CID := dsContacts['CC_TYPE'];
     if not dsContacts.FieldByName('CC_VALUE').IsNull then
       Contact.Contact := dsContacts['CC_VALUE']
     else
@@ -629,7 +631,7 @@ begin
       Contact.cType := '';
   end
   else
-    Contact.cID := -1;
+    Contact.CID := -1;
 
   Contact.CustID := -1;
   if EditContact(Contact) then
@@ -638,7 +640,7 @@ begin
       dsContacts.Edit
     else
       dsContacts.Insert;
-    dsContacts['CC_TYPE'] := Contact.cID;
+    dsContacts['CC_TYPE'] := Contact.CID;
     dsContacts['CC_VALUE'] := Contact.Contact;
     dsContacts['CC_NOTICE'] := Contact.notice;
     dsContacts['Cc_Notify'] := Contact.Notify;
@@ -749,8 +751,9 @@ begin
     end
     else
     begin
-      if (not chkJURIDICAL.Checked) and (not FKeyMVD.IsEmpty) and (Application.MessageBox(PWideChar(rsNeedPassportCheck), PWideChar(rsAplicationName),
-        MB_YESNO + MB_ICONWARNING) = IDYES) then
+      if (not chkJURIDICAL.Checked) and (not FKeyMVD.IsEmpty) and
+        (Application.MessageBox(PWideChar(rsNeedPassportCheck), PWideChar(rsAplicationName), MB_YESNO + MB_ICONWARNING)
+        = IDYES) then
         AllOk := ValidPassport
       else
         AllOk := True;
@@ -761,7 +764,8 @@ begin
   if (dmMain.GetSettingsValue('FLAT_OWNER') = '1') then
   begin
     // проверим, владелиц ли квартиры и пометим если да
-    if (not chkJURIDICAL.Checked) and (not CheckFlatOwner) and (Application.MessageBox(PWideChar(rsQstFlatOwner), PWideChar(rsAplicationName),
+    if (not chkJURIDICAL.Checked) and (not CheckFlatOwner) and
+      (Application.MessageBox(PWideChar(rsQstFlatOwner), PWideChar(rsAplicationName),
       MB_YESNO + MB_ICONQUESTION + MB_DEFBUTTON2) = IDYES) then
     begin
       SaveFlatOwner;
@@ -866,7 +870,7 @@ end;
 procedure TapgCustomerNew.SetControlsVisibility;
 var
   WindowLocked: Boolean;
-  h : Integer;
+  h: Integer;
 begin
   WindowLocked := LockWindowUpdate(Self.Handle);
   try
@@ -882,9 +886,10 @@ begin
       pnlJUR.Visible := False;
     end;
     h := pnlSecret.Top + btnColor.Top + btnColor.Height + 10;
-    if (pnlBUTTONS.Top <> h) then begin
-      Self.ClientHeight  := h + pnlBUTTONS.Height + 10;
-      pnlNotice.Height := trunc(Self.Height/2) + 10;
+    if (pnlBUTTONS.Top <> h) then
+    begin
+      Self.ClientHeight := h + pnlBUTTONS.Height + 10;
+      pnlNotice.Height := trunc(Self.Height / 2) + 10;
       if pnlWarningInfo.Visible then
         pnlNotice.Height := pnlNotice.Height - pnlWarningInfo.Height - 10;
     end;
@@ -946,7 +951,7 @@ var
     with qry do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := stmnt + ' ' + inTbl + ' (' + s_insert + ') values (' + s_values + ') ' + stend;
         SetParams(ds);
         Transaction.StartTransaction;
@@ -954,6 +959,7 @@ var
         Transaction.Commit;
         Result := True;
       finally
+        Transaction.Free;
         Free;
       end;
   end;
@@ -964,7 +970,7 @@ var
     with qry do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := inProc;
         SetParams(ds);
         Transaction.StartTransaction;
@@ -972,6 +978,7 @@ var
         Transaction.Commit;
         Result := True;
       finally
+        Transaction.Free;
         Free;
       end;
   end;
@@ -1042,45 +1049,84 @@ begin
       if InsertQuery(dsCustomerMEM, 'CUSTOMER') then
       begin
         Result := cust_id;
-{$REGION 'INSERT PORCH'}
-        fldList.Clear;
-        if FAddressRight then
-        begin
-          s_insert := '';
-          s_values := '';
-          fldList.Add('PORCH_N');
-          fldList.Add('FLOOR_N');
-          fldList.Add('FLAT_NO');
-          fldList.Add('HOUSE_ID');
-          if GenInsertSQL(dsCustomerMEM) then
-            InsertQuery(dsCustomerMEM, 'Houseflats', 'update or insert into', 'matching (House_Id, Flat_No)');
-        end;
-{$ENDREGION}
-{$REGION 'SAVE CONTACTS'}
-        if dsContacts.State in [dsEdit, dsInsert] then
-          dsContacts.Post;
-        fldList.Clear;
-        fldList.Add('CUSTOMER_ID');
-        fldList.Add('CC_VALUE');
-        fldList.Add('CC_TYPE');
-        fldList.Add('CC_NOTICE');
-        fldList.Add('Cc_Notify');
-        dsContacts.First;
-        while not dsContacts.Eof do
-        begin
-          dsContacts.Edit;
-          dsContacts['CUSTOMER_ID'] := cust_id;
-          dsContacts.Post;
-          InsertProc(dsContacts,
-            'execute procedure Customer_Contacts_Iu(:Customer_Id, :Cc_Value, :Cc_Type, :Cc_Notice, :Cc_Notify)');
-          dsContacts.Next;
-        end;
-{$ENDREGION}
+        SavePorchFloor();
+        SaveContacts(Result);
       end;
     end;
   finally
     fldList.Free;
   end;
+end;
+
+procedure TapgCustomerNew.SavePorchFloor;
+begin
+  if not FAddressRight then
+    exit;
+
+  if dsCustomerMEM.FieldByName('HOUSE_ID').IsNull //
+    or dsCustomerMEM.FieldByName('FLAT_NO').IsNull //
+    or dsCustomerMEM.FieldByName('FLOOR_N').IsNull //
+    or dsCustomerMEM.FieldByName('PORCH_N').IsNull then
+    exit;
+
+  if dsCustomerMEM.FieldByName('FLAT_NO').AsString.Trim.IsEmpty //
+    or dsCustomerMEM.FieldByName('FLOOR_N').AsString.Trim.IsEmpty //
+    or dsCustomerMEM.FieldByName('PORCH_N').AsString.Trim.IsEmpty then
+    exit;
+
+  begin
+    with TFIBQuery.Create(Nil) do
+      try
+        DataBase := dmMain.dbTV;
+        Transaction := dmMain.NewWriteTransaction;
+        SQL.Text := 'execute procedure Set_Flat_Pf(:House_Id, :Flat_No, :Porch_N, :Floor_N)';
+        ParamByName('PORCH_N').Value := dsCustomerMEM.FieldByName('PORCH_N').AsString.Trim;
+        ParamByName('FLOOR_N').Value := dsCustomerMEM.FieldByName('FLOOR_N').AsString.Trim;
+        ParamByName('FLAT_NO').Value := dsCustomerMEM.FieldByName('FLAT_NO').AsString.Trim;
+        ParamByName('HOUSE_ID').Value := dsCustomerMEM.FieldByName('HOUSE_ID').asInteger;
+
+        Transaction.StartTransaction;
+        ExecQuery;
+        Transaction.Commit;
+      finally
+        Transaction.Free;
+        Free;
+      end;
+  end;
+end;
+
+procedure TapgCustomerNew.SaveContacts(const CID: Integer);
+begin
+  if CID < 0 then
+    exit;
+
+  if dsContacts.State in [dsEdit, dsInsert] then
+    dsContacts.Post;
+
+  dsContacts.First;
+  with TFIBQuery.Create(Nil) do
+    try
+      DataBase := dmMain.dbTV;
+      Transaction := dmMain.NewWriteTransaction;
+      SQL.Text := 'execute procedure Customer_Contacts_Iu(:Customer_Id, :Cc_Value, :Cc_Type, :Cc_Notice, :Cc_Notify)';
+      while not dsContacts.Eof do
+      begin
+        ParamByName('CUSTOMER_ID').Value := CID;
+        ParamByName('CC_VALUE').Value := dsContacts.FieldByName('CC_VALUE').AsString.Trim;
+        ParamByName('CC_TYPE').Value := dsContacts.FieldByName('CC_TYPE').Value;
+        ParamByName('CC_NOTICE').Value := dsContacts.FieldByName('CC_NOTICE').AsString.Trim;
+        ParamByName('Cc_Notify').Value := dsContacts.FieldByName('Cc_Notify').Value;
+
+        Transaction.StartTransaction;
+        ExecQuery;
+        Transaction.Commit;
+
+        dsContacts.Next;
+      end;
+    finally
+      Transaction.Free;
+      Free;
+    end;
 end;
 
 function TapgCustomerNew.ValidateData: Boolean;
@@ -1141,7 +1187,8 @@ end;
 
 function TapgCustomerNew.DocNumberOk: Boolean;
 begin
-  if (chkJURIDICAL.Checked) then begin
+  if (chkJURIDICAL.Checked) then
+  begin
     Result := True;
     exit;
   end;
@@ -1552,7 +1599,8 @@ begin
     CnErrors.SetError(lcbDT, rsEmptyOrIncorrect, iaTopCenter, bsNeverBlink);
     DocType := 0;
   end
-  else begin
+  else
+  begin
     CnErrors.Dispose(lcbDT);
     DocType := lcbDT.Value;
   end;
@@ -1616,7 +1664,7 @@ begin
   qry := TFIBQuery.Create(Nil);
   try
     qry.DataBase := dmMain.dbTV;
-    qry.Transaction := dmMain.trWriteQ;
+    qry.Transaction := dmMain.NewWriteTransaction;
     qry.SQL.Text := 'insert into Changelog(Log_Group, Object_Id, Value_Before, Value_After)';
     qry.SQL.Add(' values (:Log_Group, :Object_Id, :Value_Before, :Value_After)');
     qry.ParamByName('Log_Group').Value := 'PASSPORT_CHECK';
@@ -1628,6 +1676,8 @@ begin
     qry.ExecQuery;
     qry.Transaction.Commit;
   finally
+    if assigned(qry.Transaction) then
+      qry.Transaction.Free;
     qry.Free;
   end;
 
@@ -1686,11 +1736,13 @@ begin
   else
     FNeedCheckAccount := False;
 
-  if Result then begin
+  if Result then
+  begin
     CnErrors.Dispose(eACCOUNT_NO);
-    if FItsAccWaring then begin
-     SetWarningText();
-     FItsAccWaring := False;
+    if FItsAccWaring then
+    begin
+      SetWarningText();
+      FItsAccWaring := False;
     end;
 
   end;

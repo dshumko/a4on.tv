@@ -342,7 +342,7 @@ begin
   with TFIBQuery.Create(Nil) do
   try
     DataBase := dmMain.dbTV;
-    Transaction := dmMain.GetTransactionForRead;
+    Transaction := dmMain.NewReadTransaction;
     SQL.Text:='SELECT count(Customer_Id) as PCOUNT FROM Prepay';
     Transaction.StartTransaction;
     ExecQuery;
@@ -909,7 +909,7 @@ begin
   with TFIBQuery.Create(Self) do
   try
     Database := dmMain.dbTV;
-    Transaction := dmMain.GetTransactionForRead;
+    Transaction := dmMain.NewReadTransaction;
     Transaction.StartTransaction;
     sql.text := 'SELECT count(sl.LINK_ID) FROM SERVICES_LINKS sl' + #13#10 +
                 'where sl.CHILD = '+dsSingleService.FieldByName('SERVICE_ID').AsString + #13#10 +

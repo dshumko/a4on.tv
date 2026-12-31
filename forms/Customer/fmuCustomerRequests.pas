@@ -43,6 +43,7 @@ type
     FSavedID: Integer;
     FHidePersonalData: Boolean;
     FHidePersonalName: Boolean;
+    FHideSurname: Boolean;
     FColorize: Boolean;
     procedure EnableControls;
   public
@@ -104,7 +105,7 @@ begin
 
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
-
+  FHideSurname :=  (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
   actAdd.Visible := FullAccess or CA;
   actEdit.Visible := FullAccess or CE;
   actDel.Visible := FullAccess or CE;
@@ -322,7 +323,7 @@ procedure TapgCustomerRequests.dbGridCustReqColumns17GetCellParams(Sender: TObje
   Params: TColCellParamsEh);
 begin
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TapgCustomerRequests.dbGridCustReqDblClick(Sender: TObject);

@@ -358,12 +358,11 @@ object apgCustomerEdit: TapgCustomerEdit
     Top = 0
     Width = 505
     Height = 521
-    VertScrollBar.Position = 123
     Align = alLeft
     TabOrder = 0
     object pnlAddress: TPanel
       Left = 0
-      Top = -123
+      Top = 0
       Width = 484
       Height = 129
       Align = alTop
@@ -722,7 +721,7 @@ object apgCustomerEdit: TapgCustomerEdit
     end
     object pnlFIZ: TPanel
       Left = 0
-      Top = 6
+      Top = 129
       Width = 484
       Height = 191
       Align = alTop
@@ -992,7 +991,7 @@ object apgCustomerEdit: TapgCustomerEdit
     end
     object pnlJUR: TPanel
       Left = 0
-      Top = 197
+      Top = 320
       Width = 484
       Height = 211
       Align = alTop
@@ -1266,7 +1265,7 @@ object apgCustomerEdit: TapgCustomerEdit
     end
     object Panel2: TPanel
       Left = 0
-      Top = 408
+      Top = 531
       Width = 484
       Height = 109
       Align = alTop

@@ -56,6 +56,7 @@ type
     fEndDate: TDateTime;
     FCanSaveColumns: Boolean;
     FHidePersonalData: Boolean;
+    FHideSurname: Boolean;
     FHidePersonalName: Boolean;
     FTodayOnly: Boolean;
     FOnlyTheir: Boolean;
@@ -157,7 +158,7 @@ procedure TRecoursesForm.dbGridColumns4GetCellParams(Sender: TObject; EditMode: 
 begin
   inherited;
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TRecoursesForm.dbGridDblClick(Sender: TObject);
@@ -271,6 +272,7 @@ begin
   actDelete.Visible := (dmMain.AllowedAction(rght_Recourses_del));
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
+  FHideSurname :=  (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
 
   FTodayOnly := dmMain.AllowedAction(rght_Recourses_TodayOnly);
   FOnlyTheir := dmMain.AllowedAction(rght_Recourses_owner);

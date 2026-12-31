@@ -330,6 +330,7 @@ type
     FCheckPassport: Boolean;
     FHidePersonalData: Boolean;
     FHideCustomerName: Boolean;
+    FHideSurname: Boolean;
     FHL_ROW: Boolean;
     FHL_COLOR: TColor;
     FhasColConnected: Boolean;
@@ -679,7 +680,7 @@ procedure TCustomersForm.dbgCustomersColumns2GetCellParams(Sender: TObject; Edit
   Params: TColCellParamsEh);
 begin
   if FHidePersonalData and (not Params.Text.IsEmpty) then
-    Params.Text := HideSurname(Params.Text);
+    Params.Text := HideSurname(Params.Text, FHideSurname);
 end;
 
 procedure TCustomersForm.dbgCustomersColumnsGetName(Sender: TObject; EditMode: Boolean; Params: TColCellParamsEh);
@@ -864,9 +865,7 @@ end;
 procedure TCustomersForm.FormActivate(Sender: TObject);
 begin
   if (dsCustomers.Active) and (FNeedRefresh) then
-  begin
     RefreshCurrentRecord(Self);
-  end;
 end;
 
 procedure TCustomersForm.FormClose(Sender: TObject; var Action: TCloseAction);
@@ -1267,7 +1266,7 @@ begin
           fq := TFIBQuery.Create(Self);
           try
             fq.Database := dmMain.dbTV;
-            fq.Transaction := dmMain.trWriteQ;
+            fq.Transaction := dmMain.NewWriteTransaction;
             fq.sql.Text := 'EXECUTE PROCEDURE CANCEL_CONTRACT(:CUSTOMER_ID, :CANCEL_DATE, :OFF_SERV_ID)';
 
             for i := 0 to dbgCustomers.SelectedRows.Count - 1 do
@@ -1286,6 +1285,8 @@ begin
               dsCustomers_Refresh;
             end;
           finally
+            if Assigned(fq.Transaction) then
+              fq.Transaction.Free;
             fq.Free;
           end;
 
@@ -1296,7 +1297,7 @@ begin
           fq := TFIBQuery.Create(Self);
           try
             fq.Database := dmMain.dbTV;
-            fq.Transaction := dmMain.trWriteQ;
+            fq.Transaction := dmMain.NewWriteTransaction;
             fq.sql.Text := 'EXECUTE PROCEDURE CANCEL_CONTRACT (:CUSTOMER_ID,:CANCEL_DATE,:SERVICE_ID)';
             fq.ParamByName('CUSTOMER_ID').AsInteger := dsCustomers['customer_id'];
             fq.ParamByName('CANCEL_DATE').AsDate := CancelDate.value;
@@ -1310,6 +1311,8 @@ begin
             fq.Close;
             dsCustomers_Refresh;
           finally
+            if Assigned(fq.Transaction) then
+              fq.Transaction.Free;
             fq.Free;
           end;
         end;
@@ -1603,7 +1606,7 @@ begin
       with TFIBQuery.Create(Nil) do
         try
           Database := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           sql.Add('insert into CustLetter (customer_id, custletterid, lettertypeid, custletterdate)');
           sql.Add('values (:customer_id, GEN_ID(gen_operations_uid,1), :lettertypeid, :custletterdate);');
           ParamByName('lettertypeid').AsInteger := i;
@@ -1637,6 +1640,8 @@ begin
             end;
           end;
         finally
+          if Assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
     end;
@@ -1657,7 +1662,7 @@ var
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.Text := 'execute procedure Set_Prepay(:Customer_Id,:Prepay_Sum)';
         ParamByName('Prepay_Sum').value := psum; // v;
         ParamByName('Customer_Id').value := cid;
@@ -1668,6 +1673,8 @@ var
         Close;
         RefreshCurrentRecord(Self);
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -1778,7 +1785,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'UPDATE customer set Secret = :pswd where Customer_Id = :CID';
       ParamByName('pswd').AsString := pswd;
       ParamByName('CID').AsInteger := dsCustomers['CUSTOMER_ID'];
@@ -1787,6 +1794,8 @@ begin
       Transaction.Commit;
       Close;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -2030,7 +2039,7 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.trWriteQ;
+    fq.Transaction := dmMain.NewWriteTransaction;
     fq.sql.Add('execute block (                                                       ');
     fq.sql.Add('    TASK_ID  d_integer = :TASK_ID,                                   ');
     fq.sql.Add('    FROM_OBJ D_VARCHAR100 = :FROM_OBJ,                               ');
@@ -2061,6 +2070,8 @@ begin
       end;
     end;
   finally
+    if Assigned(fq.Transaction) then
+      fq.Transaction.Free;
     fq.Free;
   end;
 end;
@@ -3537,7 +3548,9 @@ begin
   FUrlMVD := dmMain.GetSettingsValue('MVD_URL');
 
   FHidePersonalData := dmMain.AllowedAction(rght_Customer_PersonalData);
+  FHideSurname := (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
   FHideCustomerName := dmMain.AllowedAction(rght_Customer_PersonalName);
+
   FVisiblePassport := ((not FHidePersonalData) and //
     (dmMain.AllowedAction(rght_Customer_add) //
     or dmMain.AllowedAction(rght_Customer_Edit) //
@@ -4238,8 +4251,7 @@ begin
     with TFIBQuery.Create(Self) do
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
-
+        Transaction := dmMain.NewWriteTransaction;
         sql.Text :=
           'INSERT INTO CUSTOMER_CONTACTS(CUSTOMER_ID, CC_VALUE, CC_TYPE) VALUES(:CUSTOMER_ID, :CC_VALUE, :CC_TYPE)';
         ParamByName('CUSTOMER_ID').value := dsCustomers['customer_id'];
@@ -4249,6 +4261,8 @@ begin
         ExecQuery;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
   end;
@@ -4347,7 +4361,7 @@ begin
           begin
             try
               Database := dmMain.dbTV;
-              Transaction := dmMain.trWriteQ;
+              Transaction := dmMain.NewWriteTransaction;
               sql.Text := 'select REQUEST_ID from DUBLICATE_REQUEST(:RQ_ID, :CUSTOMER_ID)';
               for i := 0 to dbgCustomers.SelectedRows.Count - 1 do
               begin
@@ -4366,6 +4380,8 @@ begin
                 end;
               end;
             finally
+              if Assigned(Transaction) then
+                Transaction.Free;
               Free;
             end;
           end;
@@ -4479,7 +4495,7 @@ begin
       vQRY := TFIBQuery.Create(Self);
       try
         vQRY.Database := dmMain.dbTV;
-        vQRY.Transaction := dmMain.trWriteQ;
+        vQRY.Transaction := dmMain.NewWriteTransaction;
         vQRY.sql.Text := ' insert into CustLetter (customer_id, custletterid, lettertypeid, custletterdate) ';
         vQRY.sql.Add(' values (:customer_id, GEN_ID(gen_operations_uid,1), :lettertypeid, :custletterdate) ');
         // try
@@ -4518,6 +4534,8 @@ begin
         end;
         vQRY.Transaction.Commit;
       finally
+        if Assigned(vQRY.Transaction) then
+          vQRY.Transaction.Free;
         FreeAndNil(vQRY);
       end;
       dsCustomers.EnableControls;
@@ -4588,33 +4606,35 @@ begin
   filter := '';
 
   try
-    if VarIsNumeric(lcbHOUSE.KeyValue) then
+    if not lcbStreets.Text.IsEmpty then
     begin
-      id := lcbHOUSE.KeyValue;
-      filter := Format('HOUSE_ID = %d ', [id]);
-      if not dsFLAT.Active then
-        dsFLAT.Open;
-      if lcbFLAT.Text <> '' then
+      if VarIsNumeric(lcbHOUSE.KeyValue) and VarIsNumeric(lcbStreets.KeyValue) then
       begin
-        s := lcbFLAT.Text;
-        if s = '-' then
-          s := ''' or  FLAT_NO = ''-';
-        // некоторые операторы вместо пустого номера ставят -
-        filter := Format('%s and (FLAT_NO = ''%s'')', [filter, s]);
-      end;
-    end
-    else
-    begin
-      if VarIsNumeric(lcbStreets.KeyValue) then
-      begin
-        id := lcbStreets.KeyValue;
-        filter := Format('STREET_ID = %d ', [id]);
-        if not dsHomes.Active then
-          dsHomes.Open;
+        id := lcbHOUSE.KeyValue;
+        filter := Format('HOUSE_ID = %d ', [id]);
+        if not dsFLAT.Active then
+          dsFLAT.Open;
+        if lcbFLAT.Text <> '' then
+        begin
+          s := lcbFLAT.Text;
+          if s = '-' then
+            s := ''' or  FLAT_NO = ''-';
+          // некоторые операторы вместо пустого номера ставят -
+          filter := Format('%s and (FLAT_NO = ''%s'')', [filter, s]);
+        end;
       end
+      else
+      begin
+        if VarIsNumeric(lcbStreets.KeyValue) then
+        begin
+          id := lcbStreets.KeyValue;
+          filter := Format('STREET_ID = %d ', [id]);
+          if not dsHomes.Active then
+            dsHomes.Open;
+        end
+      end;
     end;
-
-    lcbHOUSE.Enabled := VarIsNumeric(lcbStreets.KeyValue);
+    lcbHOUSE.Enabled := not lcbStreets.Text.IsEmpty;
     lcbFLAT.Enabled := lcbHOUSE.Enabled and VarIsNumeric(lcbHOUSE.KeyValue);
     if (not lcbFLAT.Enabled) and dsFLAT.Active then
       dsFLAT.Close;
@@ -4637,9 +4657,10 @@ begin
 end;
 
 procedure TCustomersForm.lcbHOUSEChange(Sender: TObject);
+var
+  i: Integer;
 begin
-
-  if (dsHomes['inService'] <> '') then
+  if (not lcbHOUSE.Text.IsEmpty) and dsHomes.FieldExist('inService', i) and (dsHomes['inService'] <> '') then
     lcbHOUSE.Color := clYellow
   else
     lcbHOUSE.Color := clWindow;
@@ -4654,8 +4675,10 @@ end;
 
 procedure TCustomersForm.lcbHOUSEDropDownBoxGetCellParams(Sender: TObject; Column: TColumnEh; AFont: TFont;
   var Background: TColor; State: TGridDrawState);
+var
+  i: Integer;
 begin
-  if (dsHomes.Active) and (dsHomes['inService'] <> '') then
+  if (dsHomes.Active) and dsHomes.FieldExist('inService', i) and (dsHomes['inService'] <> '') then
     Background := clYellow
   else
     Background := clWindow;
@@ -4685,6 +4708,9 @@ begin
   tmrSearch.Enabled := False;
   tmrSearch.Enabled := true;
   actAddressSearch.Tag := 0;
+
+  if (lcbStreets.Text = '') then
+    SetAddressFilter();
 end;
 
 procedure TCustomersForm.AddrSearchFieldExit(Sender: TObject);
@@ -4748,7 +4774,7 @@ begin
   q := TFIBQuery.Create(Self);
   try
     q.Database := dmMain.dbTV;
-    q.Transaction := dmMain.trWriteQ;
+    q.Transaction := dmMain.NewWriteTransaction;
     q.sql.Add('update or insert into Objects (O_NAME, O_DESCRIPTION, O_CHARFIELD, O_TYPE ) ');
     q.sql.Add('VALUES( upper(:O_NAME), :O_DESCRIPTION, :O_CHARFIELD, 31 )  matching (O_NAME, O_Type)');
 
@@ -4781,6 +4807,8 @@ begin
       end;
     end;
   finally
+    if Assigned(q.Transaction) then
+      q.Transaction.Free;
     q.Free;
   end;
   dbgCustomers.DataSource.DataSet.GotoBookmark(bm);
@@ -4981,7 +5009,7 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.trWriteQ;
+    fq.Transaction := dmMain.NewWriteTransaction;
     fq.sql.Add('execute block (                                                                                   ');
     fq.sql.Add('    FROM_ORDER integer = :FROM_ORDER,                                                           ');
     fq.sql.Add('    CID        integer = :CID,                                                                  ');
@@ -5046,6 +5074,8 @@ begin
     fq.ExecQuery;
     fq.Transaction.Commit;
   finally
+    if Assigned(fq.Transaction) then
+      fq.Transaction.Free;
     fq.Free;
   end;
 end;
@@ -5066,7 +5096,7 @@ begin
   InitSecurity;
 
   if TryStrToFloat(dmMain.GetIniValue('SEARCH_TIMER'), f) then
-    tmrSearch.Interval := trunc(f * 1000)
+    tmrSearch.Interval := Trunc(f * 1000)
   else
     tmrSearch.Interval := 3000;
 
@@ -5388,7 +5418,7 @@ begin
   qry := TFIBQuery.Create(Nil);
   try
     qry.Database := dmMain.dbTV;
-    qry.Transaction := dmMain.trWriteQ;
+    qry.Transaction := dmMain.NewWriteTransaction;
     if pValid > -1 then
     begin
       qry.sql.Text := 'update customer c set c.Passport_Valid = :PV where c.Customer_Id = :CID';
@@ -5410,6 +5440,8 @@ begin
     qry.ExecQuery;
     qry.Transaction.Commit;
   finally
+    if Assigned(qry.Transaction) then
+      qry.Transaction.Free;
     qry.Free;
   end;
   RefreshCurrentRecord(Self);

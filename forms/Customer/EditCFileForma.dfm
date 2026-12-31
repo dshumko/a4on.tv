@@ -1590,19 +1590,8 @@ object EditCFileForm: TEditCFileForm
       OnClick = miFileClearClick
     end
   end
-  object trWriteQ: TFIBTransaction
-    DefaultDatabase = dmMain.dbTV
-    TimeoutAction = TACommit
-    TRParams.Strings = (
-      'write'
-      '')
-    TPBMode = tpbDefault
-    Left = 401
-    Top = 128
-  end
   object trReadQ: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'
@@ -1610,11 +1599,10 @@ object EditCFileForm: TEditCFileForm
       'read_committed')
     TPBMode = tpbDefault
     Left = 400
-    Top = 184
+    Top = 144
   end
   object trRead: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'
@@ -1644,7 +1632,7 @@ object EditCFileForm: TEditCFileForm
       
         '      @@M_WHERE% and (((p.Added_By = current_user) and (p.Pay_Da' +
         'te = current_date)) or (current_user = '#39'SYSDBA'#39')) @'
-      'order by p.Pay_Date desc, info')
+      'order by p.Pay_Date desc, p.ADDED_ON desc, info')
     Transaction = trRead
     Database = dmMain.dbTV
     DataSource = srcHouse

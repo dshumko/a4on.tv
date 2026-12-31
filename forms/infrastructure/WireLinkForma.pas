@@ -216,10 +216,11 @@ begin
     Exit;
   end;
 
-  if cbLABELS.Text.IsEmpty then begin
+  if cbLABELS.Text.IsEmpty then
+  begin
     cbLABELS.SetFocus;
     CnErrors.SetError(cbLABELS, rsINPUT_VALUE, iaMiddleLeft, bsNeverBlink);
-    errors := True;
+    errors := true;
   end
   else
     CnErrors.Dispose(cbLABELS);
@@ -269,7 +270,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'update or insert into Port (Eid, Port, WID, WLABEL)';
       sql.Add('values (:Eid, :Port, :WID, :WLABEL)');
       sql.Add('matching (Eid, Port)');
@@ -283,6 +284,8 @@ begin
       ExecQuery;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;

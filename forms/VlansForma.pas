@@ -178,7 +178,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select IP from GET_FREE_VLAN_IP(' + dsVlans.FieldByName('V_ID').AsString + ')';
       Transaction.StartTransaction;
       ExecQuery;
@@ -538,7 +538,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select Name from Vlans v where v.Ip_Begin = :IP';
 
       if dsVlans.State in [dsEdit] then

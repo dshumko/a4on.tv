@@ -12,11 +12,9 @@ object TextEditForm: TTextEditForm
   Font.Name = 'Tahoma'
   Font.Style = []
   KeyPreview = True
-  OldCreateOrder = False
   Position = poMainFormCenter
   ShowHint = True
   OnKeyDown = FormKeyDown
-  PixelsPerInch = 96
   TextHeight = 13
   object lblHint: TLabel
     Left = 0
@@ -24,7 +22,6 @@ object TextEditForm: TTextEditForm
     Width = 562
     Height = 13
     Align = alTop
-    ExplicitWidth = 3
   end
   object Text: TSynEdit
     Left = 0
@@ -39,7 +36,6 @@ object TextEditForm: TTextEditForm
     Font.Style = []
     Font.Quality = fqClearTypeNatural
     TabOrder = 0
-    UseCodeFolding = False
     Gutter.DigitCount = 3
     Gutter.Font.Charset = DEFAULT_CHARSET
     Gutter.Font.Color = clWindowText
@@ -48,15 +44,14 @@ object TextEditForm: TTextEditForm
     Gutter.Font.Style = []
     Gutter.Font.Quality = fqClearTypeNatural
     Gutter.ShowLineNumbers = True
-    Gutter.Bands = <>
     Highlighter = syngnrlsyn1
     RightEdge = 255
     RightEdgeColor = clWindow
     ScrollBars = ssVertical
-    ScrollbarAnnotations = <>
     WordWrap = True
     WordWrapGlyph.Visible = False
     OnChange = TextChange
+    FontSmoothing = fsmNone
   end
   object pnl1: TPanel
     Left = 0
@@ -94,6 +89,9 @@ object TextEditForm: TTextEditForm
     end
   end
   object syngnrlsyn1: TSynGeneralSyn
+    Options.AutoDetectEnabled = False
+    Options.AutoDetectLineLimit = 0
+    Options.Visible = False
     DetectPreprocessor = False
     IdentifierChars = 
       '!"#$%&'#39'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\]^_`' +

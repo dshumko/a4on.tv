@@ -134,7 +134,7 @@ type
     fCI: TCustomerInfo;
     FEnterSecondPress: Boolean;
     FNodeRequired: Boolean;
-    VlanIsSet : Boolean;
+    VlanIsSet: Boolean;
     function CheckData: Boolean;
     procedure ShowTabs;
     procedure GetVlan;
@@ -211,8 +211,8 @@ begin
           begin
             i := dmMain.dbTV.Gen_Id('GEN_OPERATIONS_UID', 1, dmMain.trWriteQ);
             dsEquipment['EID'] := i;
-            if dbleVLAN.Text <> ''
-            then begin
+            if dbleVLAN.Text <> '' then
+            begin
               i := dbleVLAN.Value;
               dsEquipment['VLAN_ID'] := i;
             end
@@ -384,7 +384,8 @@ begin
   else
     cnError.Dispose(lcbEQtype);
 
-  if (FNodeRequired and VarIsNull(lcbNODE.Value) and (not dmMain.UserIsAdmin)) then begin
+  if (FNodeRequired and VarIsNull(lcbNODE.Value) and (not dmMain.UserIsAdmin)) then
+  begin
     cnError.SetError(lcbNODE, rsINPUT_VALUE, iaMiddleLeft, bsNeverBlink);
     result := False;
   end
@@ -491,7 +492,7 @@ end;
 
 procedure TEquipEditForm.dbleVLANChange(Sender: TObject);
 begin
-  VlanIsSet := True;
+  VlanIsSet := true;
 end;
 
 procedure TEquipEditForm.dbleVLANDropDownBoxGetCellParams(Sender: TObject; Column: TColumnEh; AFont: TFont;
@@ -591,7 +592,7 @@ begin
   dsEQGroups.Close;
   dsVlans.Close;
   dsStreets.Close;
-  dsNODE.Close;
+  dsNode.Close;
   dsHomes.Close;
   dsParent.Close;
   dsEQtype.Close;
@@ -659,8 +660,8 @@ begin
   dsParent.Open;
 
   if not dsEquipment.FieldByName('NODE_ID').IsNull then
-    dsNODE.ParamByName('NODE_ID').AsInteger := dsEquipment.FieldByName('NODE_ID').AsInteger;
-  dsNODE.Open;
+    dsNode.ParamByName('NODE_ID').AsInteger := dsEquipment.FieldByName('NODE_ID').AsInteger;
+  dsNode.Open;
 
   if dsEquipment.State = dsInsert then
     ActiveControl := lcbEQtype
@@ -716,7 +717,8 @@ begin
   else
     luHouse.Color := clWindow;
 
-  if (VarIsNumeric(lcbEQtype.Value)) and (lcbEQtype.Value = 1) then begin
+  if (VarIsNumeric(lcbEQtype.Value)) and (lcbEQtype.Value = 1) then
+  begin
     VlanIsSet := False;
     GetVlan;
   end;
@@ -740,7 +742,7 @@ end;
 procedure TEquipEditForm.ShowTabs;
 var
   i: Integer;
-  tv : Boolean;
+  tv: Boolean;
 begin
   if (TryStrToInt(lcbEQtype.Value, i)) then
   begin
@@ -759,12 +761,12 @@ begin
   end
   else
   begin
-    tv := True;
+    tv := true;
     pgcTypeInfo.ActivePage := tsLan;
     GetVlan;
   end;
-    for i := 0 to pgcTypeInfo.PageCount - 1 do
-      pgcTypeInfo.Pages[i].TabVisible := tv;
+  for i := 0 to pgcTypeInfo.PageCount - 1 do
+    pgcTypeInfo.Pages[i].TabVisible := tv;
 end;
 
 procedure TEquipEditForm.GetVlan;
@@ -777,8 +779,10 @@ begin
     dsVlans.ParamByName('HOUSE_ID').AsInteger := luHouse.Value;
   dsVlans.Open;
 
-  if dsEquipment.State = dsInsert then begin
-    if not VlanIsSet then begin
+  if dsEquipment.State = dsInsert then
+  begin
+    if not VlanIsSet then
+    begin
       if dsVlans['FINDED'] = 1 then
         dbleVLAN.Value := dsVlans['V_ID']
       else
@@ -814,7 +818,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select c.Account_No, Ip, Mac';
       sql.Add(' from Tv_Lan t inner join customer c on (t.Customer_Id = c.Customer_Id)');
       sql.Add(' where t.Ip = :ip');
@@ -841,7 +845,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
 end;
@@ -867,7 +872,7 @@ begin
 
   try
     cq.Database := dmMain.dbTV;
-    cq.Transaction := dmMain.GetTransactionForRead;
+    cq.Transaction := dmMain.NewReadTransaction;
     cq.sql.Text := dsEquipment.SQLs.SelectSQL.Text;
     cq.ParamByName('EID').AsInteger := aEQ_ID;
     cq.Transaction.StartTransaction;
@@ -932,7 +937,8 @@ begin
     cq.Close;
     cq.Transaction.Commit;
   finally
-    if assigned(cq.Transaction) then cq.Transaction.Free;
+    if assigned(cq.Transaction) then
+      cq.Transaction.free;
     cq.free;
   end;
 end;
@@ -947,7 +953,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select Name, Ip, Mac from Equipment where Mac = :Mac ';
 
       if dsEquipment.State in [dsEdit] then
@@ -966,8 +972,9 @@ begin
         result := result + ' MAC ' + FieldByName('Mac').Value + ' ';
       Close;
       Transaction.Commit;
-    finally 
-      if assigned(Transaction) then Transaction.Free;
+    finally
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -983,7 +990,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select (select count(*) cnt from port where EID = -1*e.Eq_Group) gcnt, ' +
         '(select count(*) cnt from port where EID = e.Eid) ecnt, -1*e.Eq_Group gid from Equipment e where e.Eid = :eid';
       ParamByName('Eid').AsInteger := eid;
@@ -997,7 +1004,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -1013,7 +1021,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'insert into Port (Eid, Port, Notice, P_Type, P_State, Speed, Vlan_Id, Wlabel) ' +
         ' select :Eid, Port, Notice, P_Type, P_State, Speed, Vlan_Id, Wlabel from Port where eid = :gid';
       ParamByName('Eid').AsInteger := eid;
@@ -1024,6 +1032,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;

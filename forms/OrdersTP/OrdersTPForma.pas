@@ -854,13 +854,15 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.trWriteQ;
+    fq.Transaction := dmMain.NewWriteTransaction;
     fq.sql.Text := 'update Orders_Tp set Pay_Date = current_date where Otp_Id = :Otp_Id and Pay_Date is null';
     fq.ParamByName('Otp_Id').AsInteger := dsOrdersTP['Otp_Id'];
     fq.Transaction.StartTransaction;
     fq.ExecQuery;
     fq.Transaction.Commit;
   finally
+    if Assigned(fq.Transaction) then
+      fq.Transaction.Free;
     fq.Free;
   end;
 end;
@@ -911,7 +913,7 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.trWriteQ;
+    fq.Transaction := dmMain.NewWriteTransaction;
     fq.sql.Text :=
       'update Orders_Tp set CANCEL_TIME = localtimestamp, CANCEL_RESON = :RESON where Otp_Id = :Otp_Id and CANCEL_TIME is null';
     fq.ParamByName('Otp_Id').AsInteger := dsOrdersTP['Otp_Id'];
@@ -920,6 +922,8 @@ begin
     fq.ExecQuery;
     fq.Transaction.Commit;
   finally
+    if Assigned(fq.Transaction) then
+      fq.Transaction.Free;
     fq.Free;
   end;
   dsOrdersTP.Refresh;
@@ -1084,7 +1088,7 @@ end;
   fq := TFIBQuery.Create(Self);
   try
   fq.Database := dmMain.dbTV;
-  fq.Transaction := dmMain.trWriteQ;
+  fq.Transaction := dmMain.GetTransationForWrite;
   fq.sql.Text := 'select Pay_Doc_Id from Get_Pay_Doc(720148, null, null)'; // 720148 Банк РЕКЛАМА
   fq.Transaction.StartTransaction;
   fq.ExecQuery;
@@ -1092,6 +1096,7 @@ end;
   Result := fq.FN('Pay_Doc_Id').AsInteger;
   fq.Transaction.Commit;
   finally
+  if assigned(fq.Transaction) then fq.Transaction.Free;
   fq.Free;
   end;
   end;

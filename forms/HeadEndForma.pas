@@ -100,24 +100,26 @@ begin
       dsParent.Open;
       dsHE.ParamByName('HE_ID').AsInteger := aHE_ID;
       dsHE.Open;
-      if aHE_ID = -1
-      then begin
+      if aHE_ID = -1 then
+      begin
         dsHE.Insert;
         result := dmMain.dbTV.Gen_Id('GEN_OPERATIONS_UID', 1);
         dsHE.ParamByName('HE_ID').AsInteger := result;
       end;
-      if ShowModal = mrOk
-      then begin
-        if dsHE.State in [dsEdit, dsInsert]
-        then dsHE.Post;
+      if ShowModal = mrOk then
+      begin
+        if dsHE.State in [dsEdit, dsInsert] then
+          dsHE.Post;
       end
-      else begin
-        if dsHE.State in [dsEdit, dsInsert]
-        then dsHE.Cancel;
+      else
+      begin
+        if dsHE.State in [dsEdit, dsInsert] then
+          dsHE.Cancel;
         result := -1;
       end;
       dsHE.Close;
-    finally free
+    finally
+      free
     end;
 end;
 
@@ -126,7 +128,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text :=
         'insert into HEADEND_CHANNELS (CH_ID, HE_ID, CH_FREQ, CH_NUMBER) select CH_ID, :HE_ID, CH_FREQ, CH_NUMBER from CHANNELS where CH_ID = :CH_ID';
       ParamByName('HE_ID').Value := dsHE['HE_ID'];
@@ -136,7 +138,10 @@ begin
       Transaction.Commit;
       dsHC.CloseOpen(true);
       dsC.CloseOpen(true);
-    finally free;
+    finally
+      if assigned(Transaction) then
+        Transaction.free;
+      free;
     end;
 end;
 
@@ -145,7 +150,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'delete from HEADEND_CHANNELS where (CH_ID = :CH_ID) and (HE_ID = :HE_ID);';
       ParamByName('HE_ID').Value := dsHE['HE_ID'];
       ParamByName('Ch_Id').Value := dsHC['Ch_Id'];
@@ -154,7 +159,10 @@ begin
       Transaction.Commit;
       dsHC.CloseOpen(true);
       dsC.CloseOpen(true);
-    finally free;
+    finally
+      if assigned(Transaction) then
+        Transaction.free;
+      free;
     end;
 end;
 
@@ -185,38 +193,41 @@ end;
 
 procedure THeadEndForm.FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
-  if (Shift = [ssCtrl]) and (Ord(Key) = VK_RETURN)
-  then bbOkClick(Sender);
+  if (Shift = [ssCtrl]) and (Ord(Key) = VK_RETURN) then
+    bbOkClick(Sender);
 end;
 
 procedure THeadEndForm.bbOkClick(Sender: TObject);
 var
-  errors : Boolean;
+  errors: Boolean;
 begin
   errors := False;
-  if (edtHE_NAME.Text = '')
-  then begin
-    errors := True;
-    CnErrors.SetError(edtHE_NAME, rsEmptyFieldError, iaTopCenter, bsNeverBlink);
+  if (edtHE_NAME.Text = '') then
+  begin
+    errors := true;
+    cnErrors.SetError(edtHE_NAME, rsEmptyFieldError, iaTopCenter, bsNeverBlink);
   end
-  else CnErrors.Dispose(edtHE_NAME);
+  else
+    cnErrors.Dispose(edtHE_NAME);
 
-  if (cbbLupStreets.Text = '')
-  then begin
-    errors := True;
-    CnErrors.SetError(cbbLupStreets, rsEmptyFieldError, iaTopCenter, bsNeverBlink);
+  if (cbbLupStreets.Text = '') then
+  begin
+    errors := true;
+    cnErrors.SetError(cbbLupStreets, rsEmptyFieldError, iaTopCenter, bsNeverBlink);
   end
-  else CnErrors.Dispose(cbbLupStreets);
+  else
+    cnErrors.Dispose(cbbLupStreets);
 
-  if (cbbLupHOUSE.Text = '')
-  then begin
-    errors := True;
-    CnErrors.SetError(cbbLupHOUSE, rsEmptyFieldError, iaTopCenter, bsNeverBlink);
+  if (cbbLupHOUSE.Text = '') then
+  begin
+    errors := true;
+    cnErrors.SetError(cbbLupHOUSE, rsEmptyFieldError, iaTopCenter, bsNeverBlink);
   end
-  else CnErrors.Dispose(cbbLupHOUSE);
+  else
+    cnErrors.Dispose(cbbLupHOUSE);
 
-  if (not errors)
-  then ModalResult := mrOk;
+  if (not errors) then
+    ModalResult := mrOk;
 end;
 
 procedure THeadEndForm.pgcInfoChange(Sender: TObject);

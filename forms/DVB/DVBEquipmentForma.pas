@@ -44,6 +44,7 @@ type
     procedure dbGridColumns7GetCellParams(Sender: TObject; EditMode: Boolean; Params: TColCellParamsEh);
   private
     FHidePersonalData: Boolean;
+    FHideSurname: Boolean;
     FHidePersonalName: Boolean;
     procedure GetGridCustomer(Grid: TDBGridEh);
   public
@@ -80,7 +81,7 @@ procedure TDVBEquipmentForm.dbGridColumns7GetCellParams(Sender: TObject; EditMod
 begin
   inherited;
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TDVBEquipmentForm.actCustHistExecute(Sender: TObject);
@@ -175,6 +176,8 @@ begin
   inherited;
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
+  FHideSurname :=  (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
+
   if (dmMain.SuperMode = 0) and Assigned(dsEQ.FindParam('SupeMode')) then
   begin
     a := dsEQ.Active;

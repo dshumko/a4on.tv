@@ -402,7 +402,7 @@ end;
   fq := TFIBQuery.Create(Self);
   try
   fq.Database := dmMain.dbTV;
-  fq.Transaction := dmMain.GetTransactionForRead;
+  fq.Transaction := dmMain.NewReadTransaction;
   fq.sql.Text := 'select customer_id from customer where account_no = :account_no';
 
   fq.ParamByName('ACCOUNT_NO').AsString := s;
@@ -426,7 +426,7 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.GetTransactionForRead;
+    fq.Transaction := dmMain.NewReadTransaction;
     fq.sql.Clear;
 
     fq.sql.Add('select');

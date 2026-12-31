@@ -38,11 +38,10 @@ object PaymentEditFrm: TPaymentEditFrm
       object Label1: TLabel
         Left = 0
         Top = 0
-        Width = 172
+        Width = 106
         Height = 13
         Align = alTop
         Caption = '  '#1055#1086#1080#1089#1082' '#1072#1073#1086#1085#1077#1085#1090#1072' '#1087#1086':'
-        ExplicitWidth = 106
       end
       object Label2: TLabel
         Left = 5
@@ -109,14 +108,9 @@ object PaymentEditFrm: TPaymentEditFrm
       ParentShowHint = False
       ShowHint = True
       TabOrder = 1
-      ExplicitLeft = 172
-      ExplicitWidth = 244
-      ExplicitHeight = 130
       inherited gbInfo: TGroupBox
         Width = 244
         Height = 130
-        ExplicitWidth = 244
-        ExplicitHeight = 130
       end
     end
   end
@@ -180,6 +174,9 @@ object PaymentEditFrm: TPaymentEditFrm
       Anchors = [akLeft, akTop, akRight]
       DynProps = <>
       DataField = ''
+      DropDownBox.ListSourceAutoFilter = True
+      DropDownBox.ListSourceAutoFilterType = lsftContainsEh
+      DropDownBox.ListSourceAutoFilterAllColumns = True
       EditButtons = <>
       KeyField = 'SERVICE_ID'
       ListField = 'NAME'
@@ -282,6 +279,9 @@ object PaymentEditFrm: TPaymentEditFrm
       Anchors = [akLeft, akTop, akRight]
       DynProps = <>
       DataField = ''
+      DropDownBox.ListSourceAutoFilter = True
+      DropDownBox.ListSourceAutoFilterType = lsftContainsEh
+      DropDownBox.ListSourceAutoFilterAllColumns = True
       EmptyDataInfo.Text = #1057#1087#1086#1089#1086#1073' '#1086#1087#1083#1072#1090#1099
       EditButtons = <>
       KeyField = 'O_NAME'

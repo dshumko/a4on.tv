@@ -353,7 +353,7 @@ begin
   Q := TFIBQuery.Create(Self);
   try
     Q.DataBase := dmMain.dbTV;
-    Q.Transaction := dmMain.trWriteQ;
+    Q.Transaction := dmMain.NewWriteTransaction;
     Q.SQL.Text := 'select * from ' + FSaveProc + '(' + PaymentId.ToString + ')';
     FSaveProc := '';
     Q.Transaction.StartTransaction;
@@ -363,6 +363,8 @@ begin
     Q.Close;
     Q.Transaction.Commit;
   finally
+    if assigned(Q.Transaction) then
+      Q.Transaction.Free;
     Q.Free;
   end;
 
@@ -517,7 +519,15 @@ begin
   actAdd.Enabled := (not FCustomerRecord.Terminated) or dmMain.AllowedAction(rght_Customer_full);
   actPrint.Enabled := actAdd.Enabled;
   if (not actAdd.Enabled) and (FCustomerRecord.Terminated) then
-    ShowMessage(rsContractNotValid);
+  begin
+    edLicevoy.Color := clInfoBk;
+    CnErrors.SetError(edLicevoy, rsContractNotValid, iaTopCenter, bsNeverBlink);
+  end
+  else
+  begin
+    edLicevoy.Color := clWindow;
+    CnErrors.Dispose(edLicevoy);
+  end;
 end;
 
 procedure TPaymentForm.FormShow(Sender: TObject);
@@ -838,9 +848,9 @@ begin
       pass := dmMain.CashBoxPSWD;
 
       PrintCheque54FZ := GetProcAddress(HLib, 'PrintChequeDialog54FZ');
-      is54FZ := Assigned(PrintCheque54FZ);
+      is54FZ := assigned(PrintCheque54FZ);
       PrintChequeStr := GetProcAddress(HLib, 'PrintChequeDialogStr');
-      isStr := Assigned(PrintChequeStr);
+      isStr := assigned(PrintChequeStr);
       if (is54FZ or isStr) then
       begin
         ChequeInfo.AppHandle := application.Handle;
@@ -937,7 +947,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'select pay_doc_id from SelectPayDoc(:FF)';
       ParamByName('FF').AsString := FForForm;
       Transaction.StartTransaction;
@@ -948,6 +958,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   Result := res;
@@ -1419,7 +1431,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select * from IBE$PAYFORJUDGE(:CID)';
       ParamByName('CID').AsInteger := FCustomerRecord.CUSTOMER_ID;
       Transaction.StartTransaction;
@@ -1438,7 +1450,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -1497,7 +1510,7 @@ begin
   Q := TFIBQuery.Create(Nil);
   try
     Q.DataBase := dmMain.dbTV;
-    Q.Transaction := dmMain.GetTransactionForRead;
+    Q.Transaction := dmMain.NewReadTransaction;
     Q.SQL.Text := 'select count(*) CNT from Subscr_Serv ss ' +
       ' where ss.Customer_Id = :CID and ((ss.State_Sgn = 1) or (ss.State_Sgn = 0 and ss.State_Srv = -3)) ' +
       ' and ss.Serv_Id <> 819519 ' +
@@ -1510,7 +1523,8 @@ begin
     Q.Close;
     Q.Transaction.Commit;
   finally
-    if assigned(q.Transaction) then q.Transaction.Free;
+    if assigned(Q.Transaction) then
+      Q.Transaction.Free;
     Q.Free;
   end;
   if not NeedUpdate then
@@ -1521,7 +1535,7 @@ begin
   Q := TFIBQuery.Create(Nil);
   try
     Q.DataBase := dmMain.dbTV;
-    Q.Transaction := dmMain.trWriteQ;
+    Q.Transaction := dmMain.NewWriteTransaction;
     Q.SQL.Text := 'update Subscr_Serv ss set ss.Contract = :PREF ' +
       ' where ss.Customer_Id = :CID and ((ss.State_Sgn = 1) or (ss.State_Sgn = 0 and ss.State_Srv = -3)) ' +
       ' and ss.Serv_Id <> 819519' + ' and coalesce(ss.Contract, '''') <> :PREF' +
@@ -1534,6 +1548,8 @@ begin
     Q.Close;
     Q.Transaction.Commit;
   finally
+    if assigned(Q.Transaction) then
+      Q.Transaction.Free;
     Q.Free;
   end;
 end;
@@ -1548,7 +1564,7 @@ begin
   Q := TFIBQuery.Create(Nil);
   try
     Q.DataBase := dmMain.dbTV;
-    Q.Transaction := dmMain.GetTransactionForRead;
+    Q.Transaction := dmMain.NewReadTransaction;
     Q.SQL.Text := 'execute block (CID integer = :CID)' //
       + ' returns ( PROHIBIT_TEXT D_NOTICE) as begin' //
       + ' if (exists(select 1 from RDB$PROCEDURES R where RDB$PROCEDURE_NAME = ''IBE$CHECK_BEFORE_PAYMENT'')) then ' //
@@ -1562,7 +1578,8 @@ begin
     Q.Close;
     Q.Transaction.Commit;
   finally
-    if assigned(q.Transaction) then q.Transaction.Free;
+    if assigned(Q.Transaction) then
+      Q.Transaction.Free;
     Q.Free;
   end;
   if s.IsEmpty then
@@ -1676,7 +1693,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'select count(*) cnt from REQUEST where RQ_ID = :BID';
         ParamByName('BID').AsString := ednBID.Value;
         Transaction.StartTransaction;
@@ -1688,7 +1705,8 @@ begin
         Close;
         Transaction.Commit;
       finally
-        if assigned(Transaction) then Transaction.Free;
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;

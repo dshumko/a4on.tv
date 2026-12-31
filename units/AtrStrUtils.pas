@@ -93,9 +93,10 @@ function CorrectPhone(const phone: string; const aCountry: String = 'BY'): strin
 function MonthAsString(const D: TDateTime; const beforeDay: string = '«'; const AfterDay: string = '»'): string;
 
 // Форматируем Фамилию как Ф***я
-function HideSurname(const S: String): string;
+// Если AsEmpty, то Фамилию как ''
+function HideSurname(const S: String; const AsEmpty: Boolean = False): string;
 function HideFullName(const FullName: String; const aHideSurname: Boolean = False;
-  const aHideName: Boolean = False): string;
+  const aHideName: Boolean = False; const AsEmpty: Boolean = False): string;
 
 // есть ли в телефоне ошибка согласно маски
 function ValueHasMaskError(const inMask, inValue: string): Boolean;
@@ -812,13 +813,16 @@ begin
   Result := beforeDay + IntToStr(Day) + AfterDay + ' ' + Mes[Month] + ' ' + IntToStr(Year);
 end;
 
-function HideSurname(const S: String): string;
+function HideSurname(const S: String; const AsEmpty: Boolean = False): string;
 begin
-  Result := Copy(S, 1, 1) + '***' + Copy(S, Length(S), 1);
+  if AsEmpty then
+    Result := ''
+  else
+    Result := Copy(S, 1, 1) + '***' + Copy(S, Length(S), 1);
 end;
 
 function HideFullName(const FullName: String; const aHideSurname: Boolean = False;
-  const aHideName: Boolean = False): string;
+  const aHideName: Boolean = False; const AsEmpty: Boolean = False): string;
 var
   SFM: TStringDynArray;
 begin
@@ -827,7 +831,7 @@ begin
   begin
     SFM := Explode(' ', FullName);
     if (Length(SFM) > 0) and aHideSurname then
-      SFM[0] := HideSurname(SFM[0]);
+      SFM[0] := HideSurname(SFM[0], AsEmpty);
     if (Length(SFM) > 1) and aHideName then
       SFM[1] := HideSurname(SFM[1]);
     if (Length(SFM) > 2) and aHideName then

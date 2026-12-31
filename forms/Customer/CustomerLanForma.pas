@@ -475,7 +475,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Clear;
       sql.Add('select Id, Info, Mac, Ip_Where from FIND_IP_INFO(:ip, :VLAN_id)');
       if VLAN_ID <> -1 then
@@ -500,7 +500,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -516,7 +517,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select c.Account_No, Ip, Mac';
       sql.Add(' from Tv_Lan t inner join customer c on (t.Customer_Id = c.Customer_Id)');
       sql.Add(' where t.Mac = :Mac');
@@ -538,7 +539,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -570,7 +572,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select 0 OT, c.Account_No as Account_No, t.Ip';
       sql.Add('from Tv_Lan t inner join customer c on (t.Customer_Id = c.Customer_Id)');
       sql.Add('where t.Eq_Id = :EQ and t.Port = :PT');
@@ -607,7 +609,8 @@ begin
       Transaction.Commit;
       Result := Result.Trim;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -1110,33 +1113,41 @@ begin
   pmLanPopUp.Items.Add(NewItem);
   if VarIsNumeric(dbleEquipment.Value) then
   begin
-    with dmMain.qRead do
+    with TFIBQuery.Create(Self) do
     begin
-      sql.Clear;
-      sql.Add('select distinct * ');
-      sql.Add('  from (select ec.ec_id, ec.name, ec.command ');
-      sql.Add('          from equipment_cmd_grp ec');
-      sql.Add('               left outer join equipment e on (ec.eg_id = e.eq_group)');
-      sql.Add('          where ec.in_gui = 1 and e.eid = :eq_id');
-      sql.Add('        union');
-      sql.Add('        select ec.ec_id, ec.name , ec.command');
-      sql.Add('          from equipment_cmd_grp ec');
-      sql.Add('          where ec.in_gui = 1 and ec.Eg_Id = -1)');
-      sql.Add('  order by name');
-      ParamByName('eq_id').AsInteger := dbleEquipment.Value;
-      Transaction.StartTransaction;
-      ExecQuery;
-      while not EOF do
-      begin
-        NewItem := TMenuItem.Create(pmLanPopUp);
-        NewItem.Caption := FieldByName('name').AsString;
-        NewItem.Tag := FieldByName('ec_id').AsInteger;
-        NewItem.OnClick := miLanClickClick;
-        pmLanPopUp.Items.Add(NewItem);
-        Next;
+      try
+        Database := dmMain.dbTV;
+        Transaction := dmMain.NewReadTransaction;
+        sql.Clear;
+        sql.Add('select distinct * ');
+        sql.Add('  from (select ec.ec_id, ec.name, ec.command ');
+        sql.Add('          from equipment_cmd_grp ec');
+        sql.Add('               left outer join equipment e on (ec.eg_id = e.eq_group)');
+        sql.Add('          where ec.in_gui = 1 and e.eid = :eq_id');
+        sql.Add('        union');
+        sql.Add('        select ec.ec_id, ec.name , ec.command');
+        sql.Add('          from equipment_cmd_grp ec');
+        sql.Add('          where ec.in_gui = 1 and ec.Eg_Id = -1)');
+        sql.Add('  order by name');
+        ParamByName('eq_id').AsInteger := dbleEquipment.Value;
+        Transaction.StartTransaction;
+        ExecQuery;
+        while not EOF do
+        begin
+          NewItem := TMenuItem.Create(pmLanPopUp);
+          NewItem.Caption := FieldByName('name').AsString;
+          NewItem.Tag := FieldByName('ec_id').AsInteger;
+          NewItem.OnClick := miLanClickClick;
+          pmLanPopUp.Items.Add(NewItem);
+          Next;
+        end;
+        Close;
+        Transaction.Commit;
+      finally
+        if assigned(Transaction) then
+          Transaction.free;
+        free;
       end;
-      Close;
-      Transaction.Rollback;
     end;
   end;
 
@@ -1296,83 +1307,91 @@ begin
     C_PORT := '';
   C_VLAN := '';
 
-  with dmMain.qRead do
+  with TFIBQuery.Create(Self) do
   begin
-    sql.Clear;
-    sql.Add('select ec.ec_id, ec.name, ec.command, e.ip, e.mac, e.e_admin, e.e_pass, ec.eol_chrs');
-    sql.Add(' , ec.CMD_TYPE, ec.URL, ec.AUT_USER, ec.AUT_PSWD, e.eid, e.PARENT_ID');
-    sql.Add('from equipment e');
-    sql.Add('  inner join equipment_cmd_grp ec');
-    sql.Add('       on ((ec.eg_id = e.eq_group or ec.eg_id = -1) and ec.ec_id = :ec_id )');
-    sql.Add('where e.eid = :eq_id');
-    eol_chars := (Sender as TMenuItem).Tag;
-    ParamByName('ec_id').AsInteger := eol_chars;
-    eol_chars := dbleEquipment.Value;
-    ParamByName('eq_id').AsInteger := eol_chars;
-    dbleEquipment.Value;
-    Transaction.StartTransaction;
-    ExecQuery;
-    if FieldByName('ip').IsNUll then
-      Host := ''
-    else
-      Host := FieldByName('ip').AsString;
-
-    if FieldByName('e_admin').IsNUll then
-      user := ''
-    else
-      user := FieldByName('e_admin').AsString;
-
-    if FieldByName('e_pass').IsNUll then
-      pswd := ''
-    else
-      pswd := FieldByName('e_pass').AsString;
-
-    H_MAC := '';
-    if (not FieldByName('mac').IsNUll) then
-      H_MAC := FieldByName('mac').AsString;
-
-    if FieldByName('command').IsNUll then
-      cmd := ''
-    else
-      cmd := FieldByName('command').AsString;
-    if FieldByName('eol_chrs').IsNUll then
-      eol_chars := 0
-    else
-    begin
-      if FieldByName('eol_chrs').AsString = '\r\n' then
-        eol_chars := 0
-      else if FieldByName('eol_chrs').AsString = '\n\r' then
-        eol_chars := 1
-      else if FieldByName('eol_chrs').AsString = '\n' then
-        eol_chars := 2
-      else if FieldByName('eol_chrs').AsString = '\r' then
-        eol_chars := 3
+    try
+      Database := dmMain.dbTV;
+      Transaction := dmMain.NewReadTransaction;
+      sql.Clear;
+      sql.Add('select ec.ec_id, ec.name, ec.command, e.ip, e.mac, e.e_admin, e.e_pass, ec.eol_chrs');
+      sql.Add(' , ec.CMD_TYPE, ec.URL, ec.AUT_USER, ec.AUT_PSWD, e.eid, e.PARENT_ID');
+      sql.Add('from equipment e');
+      sql.Add('  inner join equipment_cmd_grp ec');
+      sql.Add('       on ((ec.eg_id = e.eq_group or ec.eg_id = -1) and ec.ec_id = :ec_id )');
+      sql.Add('where e.eid = :eq_id');
+      eol_chars := (Sender as TMenuItem).Tag;
+      ParamByName('ec_id').AsInteger := eol_chars;
+      eol_chars := dbleEquipment.Value;
+      ParamByName('eq_id').AsInteger := eol_chars;
+      dbleEquipment.Value;
+      Transaction.StartTransaction;
+      ExecQuery;
+      if FieldByName('ip').IsNUll then
+        Host := ''
       else
+        Host := FieldByName('ip').AsString;
+
+      if FieldByName('e_admin').IsNUll then
+        user := ''
+      else
+        user := FieldByName('e_admin').AsString;
+
+      if FieldByName('e_pass').IsNUll then
+        pswd := ''
+      else
+        pswd := FieldByName('e_pass').AsString;
+
+      H_MAC := '';
+      if (not FieldByName('mac').IsNUll) then
+        H_MAC := FieldByName('mac').AsString;
+
+      if FieldByName('command').IsNUll then
+        cmd := ''
+      else
+        cmd := FieldByName('command').AsString;
+      if FieldByName('eol_chrs').IsNUll then
         eol_chars := 0
+      else
+      begin
+        if FieldByName('eol_chrs').AsString = '\r\n' then
+          eol_chars := 0
+        else if FieldByName('eol_chrs').AsString = '\n\r' then
+          eol_chars := 1
+        else if FieldByName('eol_chrs').AsString = '\n' then
+          eol_chars := 2
+        else if FieldByName('eol_chrs').AsString = '\r' then
+          eol_chars := 3
+        else
+          eol_chars := 0
+      end;
+
+      if FieldByName('CMD_TYPE').IsNUll then
+        CMD_TYPE := 0
+      else
+        CMD_TYPE := FieldByName('CMD_TYPE').AsInteger;
+      if not FieldByName('URL').IsNUll then
+        URL := FieldByName('URL').AsString;
+      if not FieldByName('AUT_USER').IsNUll then
+        AUT_USER := FieldByName('AUT_USER').AsString;
+      if not FieldByName('AUT_PSWD').IsNUll then
+        AUT_PSWD := FieldByName('AUT_PSWD').AsString;
+
+      if not FieldByName('eid').IsNUll then
+        eid := FieldByName('eid').AsString
+      else
+        eid := '';
+      if not FieldByName('PARENT_ID').IsNUll then
+        pid := FieldByName('PARENT_ID').AsString
+      else
+        pid := '';
+
+      Close;
+      Transaction.Commit;
+    finally
+      if assigned(Transaction) then
+        Transaction.free;
+      free;
     end;
-
-    if FieldByName('CMD_TYPE').IsNUll then
-      CMD_TYPE := 0
-    else
-      CMD_TYPE := FieldByName('CMD_TYPE').AsInteger;
-    if not FieldByName('URL').IsNUll then
-      URL := FieldByName('URL').AsString;
-    if not FieldByName('AUT_USER').IsNUll then
-      AUT_USER := FieldByName('AUT_USER').AsString;
-    if not FieldByName('AUT_PSWD').IsNUll then
-      AUT_PSWD := FieldByName('AUT_PSWD').AsString;
-
-    if not FieldByName('eid').IsNUll then
-      eid := FieldByName('eid').AsString
-    else
-      eid := '';
-    if not FieldByName('PARENT_ID').IsNUll then
-      pid := FieldByName('PARENT_ID').AsString
-    else
-      pid := '';
-
-    Close;
-    Transaction.Rollback;
   end;
 
   if cmd <> '' then
@@ -1400,7 +1419,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select count(V_Id) cnt from Vlans v';
       sql.Add('where V_Id = :VLAN_ID and Inet_Aton(:IP) between v.Ip_Begin_Bin and v.Ip_End_Bin');
       ParamByName('VLAN_id').AsInteger := VLAN_ID;
@@ -1411,7 +1430,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -1427,7 +1447,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select count(c.House_Id) H_COUNT, sum(iif((c.House_Id = :HOUSE_ID), 1, 0)) H_FINDED';
       sql.Add(' from objects_coverage c where c.oc_type = 2 and c.o_id = :VLAN_ID');
 
@@ -1447,7 +1467,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -1459,7 +1480,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select first 1 n.Node_Id';
       sql.Add(' from customer c ');
       sql.Add(' inner join node_flats f on (f.House_Id = c.House_Id and f.Flat_No = c.flat_no) ');
@@ -1473,7 +1494,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
 end;
@@ -1627,23 +1649,31 @@ begin
 
   if (InStr.Contains('<e_') and (not dbleEquipment.Text.IsEmpty)) then
   begin
-    with dmMain.qRead do
+    with TFIBQuery.Create(Self) do
     begin
-      sql.Text := 'select e.ip, e.mac, e.e_admin, e.e_pass, IPV6 from equipment e where e.eid = :eq_id';
+      try
+        Database := dmMain.dbTV;
+        Transaction := dmMain.NewReadTransaction;
+        sql.Text := 'select e.ip, e.mac, e.e_admin, e.e_pass, IPV6 from equipment e where e.eid = :eq_id';
 
-      id := dbleEquipment.Value;
-      ParamByName('eq_id').AsInteger := id;
+        id := dbleEquipment.Value;
+        ParamByName('eq_id').AsInteger := id;
 
-      Transaction.StartTransaction;
-      ExecQuery;
-      H_IP := IfThen(FieldByName('ip').IsNUll, '', FieldByName('ip').AsString);
-      H_IPv6 := IfThen(FieldByName('IPV6').IsNUll, '', FieldByName('IPV6').AsString);
-      user := IfThen(FieldByName('e_admin').IsNUll, '', FieldByName('e_admin').AsString);
-      pswd := IfThen(FieldByName('e_pass').IsNUll, '', FieldByName('e_pass').AsString);
-      H_MAC := IfThen(FieldByName('mac').IsNUll, '', FieldByName('mac').AsString);
+        Transaction.StartTransaction;
+        ExecQuery;
+        H_IP := IfThen(FieldByName('ip').IsNUll, '', FieldByName('ip').AsString);
+        H_IPv6 := IfThen(FieldByName('IPV6').IsNUll, '', FieldByName('IPV6').AsString);
+        user := IfThen(FieldByName('e_admin').IsNUll, '', FieldByName('e_admin').AsString);
+        pswd := IfThen(FieldByName('e_pass').IsNUll, '', FieldByName('e_pass').AsString);
+        H_MAC := IfThen(FieldByName('mac').IsNUll, '', FieldByName('mac').AsString);
 
-      Close;
-      Transaction.Rollback;
+        Close;
+        Transaction.Commit;
+      finally
+        if assigned(Transaction) then
+          Transaction.free;
+        free;
+      end;
     end;
 
     InStr := ReplaceStr(InStr, '<e_id>', id.ToString);
@@ -1706,7 +1736,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Text := 'select e.Eid, s.Street_Name, h.House_No';
       sql.Add(', (select list(c.Account_No) from tv_lan l inner join customer c on (c.Customer_Id = l.Customer_Id) where l.Eq_Id = e.Eid) ACCOUNTS');
       sql.Add('from Equipment e');
@@ -1734,7 +1764,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.free;
       free;
     end;
   end;
@@ -1762,7 +1793,7 @@ begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.Text :=
           'execute block(pEQ_ID D_Integer=:pEQ_ID, pHouse_id D_Integer=:pHouse_id, PLACE VARCHAR(50)=:PLACE) as';
         sql.Add('begin');
@@ -1778,6 +1809,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.free;
         free;
       end;
     end;
@@ -1788,7 +1821,7 @@ begin
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.Text := 'execute block (HOUSE_ID INTEGER = :HOUSE_ID, NAME VARCHAR(50) = :NAME, IP VARCHAR(15) = :IP,';
         sql.Add('MAC VARCHAR(18) = :MAC, PLACE VARCHAR(50) = :PLACE, SERIAL_N VARCHAR(100) = :SERIAL_N)');
         sql.Add('returns (EID INTEGER) as');
@@ -1814,6 +1847,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if assigned(Transaction) then
+          Transaction.free;
         free;
       end;
     end;

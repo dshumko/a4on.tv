@@ -415,7 +415,7 @@ begin
     with TFIBQuery.Create(Self) do
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.Text := 'update Materials_In_Doc set M_Notice = :Notice where (Id = :Id)';
         ParamByName('NOTICE').value := s;
         ParamByName('ID').value := dsDocMat.FieldByName('ID').AsInteger;
@@ -425,7 +425,9 @@ begin
         Close;
         dsDocMat.Refresh;
       finally
-        free;
+        if Assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
   end;
 end;

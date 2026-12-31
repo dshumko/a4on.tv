@@ -337,13 +337,13 @@ begin
 
   try
     ReadfromDB.DataBase := dmMain.dbTV;
-    ReadfromDB.Transaction := dmMain.GetTransactionForRead;
+    ReadfromDB.Transaction := dmMain.NewReadTransaction;
     ReadfromDB.SQL.Add('select ' + sqlPart + ' m.reciver as PHONE, M.Mes_Text, m.Mes_Id  ');
     ReadfromDB.SQL.Add(' from messages m where m.mes_result = 0 and m.Mes_Type = ''SMS'' ');
     ReadfromDB.SQL.Add(' order by m.mes_prior, m.Mes_Id desc ');
 
     UpdateInDB.DataBase := dmMain.dbTV;
-    UpdateInDB.Transaction := dmMain.GetTransactionForWrite;
+    UpdateInDB.Transaction := dmMain.NewWriteTransaction;
     UpdateInDB.SQL.Text := ' update Messages set Mes_Result = :Mes_Result, ext_id = :ext_id where Mes_Id = :Mes_Id ';
     sendedSmsCount := 0;
     repeat
@@ -480,7 +480,7 @@ begin
   uSMS := TFIBQuery.Create(nil);
   try
     rSMS.DataBase := dmMain.dbTV;
-    rSMS.Transaction := dmMain.GetTransactionForRead;
+    rSMS.Transaction := dmMain.NewReadTransaction;
     try
       rSMS.SQL.Text := 'select Mes_Id, ext_id from messages m where m.mes_result = 1 and (not ext_id is NULL) and m.Mes_Type = ''SMS''';
         rSMS.Transaction.StartTransaction;
@@ -503,7 +503,7 @@ begin
       // если есть что отправлять
       StatusList(SMSList);
       uSMS.DataBase := dmMain.dbTV;
-      uSMS.Transaction := dmMain.GetTransactionForWrite;
+      uSMS.Transaction := dmMain.NewWriteTransaction;
       try
         uSMS.SQL.Text := 'update Messages set Mes_Result = :Mes_Result where Mes_Id = :Mes_Id';
         for i := 0 to SMSList.Count - 1 do

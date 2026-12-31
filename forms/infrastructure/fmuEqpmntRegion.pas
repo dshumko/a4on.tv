@@ -6,7 +6,8 @@ uses
   Winapi.Windows, Winapi.Messages,
   System.SysUtils, System.Variants, System.Classes, System.Actions, System.UITypes,
   Data.DB,
-  Vcl.ActnList, Vcl.Controls, Vcl.Buttons, Vcl.ExtCtrls, Vcl.ComCtrls, Vcl.Graphics, Vcl.Forms, Vcl.Dialogs, Vcl.ToolWin,
+  Vcl.ActnList, Vcl.Controls, Vcl.Buttons, Vcl.ExtCtrls, Vcl.ComCtrls, Vcl.Graphics, Vcl.Forms, Vcl.Dialogs,
+  Vcl.ToolWin,
   AtrPages, DBGridEhToolCtrls, DBAxisGridsEh, PrjConst, GridsEh, DBGridEh, FIBDataSet, EhLibVCL,
   DBGridEhGrouping, DynVarsEh, FIBDatabase, ToolCtrlsEh;
 
@@ -48,7 +49,7 @@ implementation
 {$R *.dfm}
 
 uses
-  MAIN, AtrCommon, DM, EquipCoverage;
+  FIBQuery, MAIN, AtrCommon, DM, EquipCoverage;
 
 class function TapgEqpmntRegion.GetPageName: string;
 begin
@@ -156,22 +157,30 @@ begin
 
   cnt := 0;
   try
-    with dmMain.qRead do
+    with TFIBQuery.Create(Self) do
     begin
-      sql.Clear;
-      sql.Add('select count(*) CNT');
-      sql.Add('from equipment_coverage ec');
-      sql.Add('inner join Tv_Lan l on (l.Eq_Id = ec.Eid)');
-      sql.Add('inner join customer c on (l.Customer_Id = c.Customer_Id)');
-      sql.Add('where ec.eid = :eid  and c.HOUSE_ID = :House_ID');
-      ParamByName('EID').AsInteger := dsData.FieldByName('eid').AsInteger;
-      ParamByName('HOUSE_ID').AsInteger := dsData.FieldByName('HOUSE_ID').AsInteger;
-      Transaction.StartTransaction;
-      ExecQuery;
-      if (not Eof) and (not FieldByName('CNT').IsNull) then
-        cnt := FieldByName('CNT').AsInteger;
-      Close;
-      Transaction.Rollback;
+      try
+        DataBase := dmMain.dbTV;
+        Transaction := dmMain.NewReadTransaction;
+        sql.Clear;
+        sql.Add('select count(*) CNT');
+        sql.Add('from equipment_coverage ec');
+        sql.Add('inner join Tv_Lan l on (l.Eq_Id = ec.Eid)');
+        sql.Add('inner join customer c on (l.Customer_Id = c.Customer_Id)');
+        sql.Add('where ec.eid = :eid  and c.HOUSE_ID = :House_ID');
+        ParamByName('EID').AsInteger := dsData.FieldByName('eid').AsInteger;
+        ParamByName('HOUSE_ID').AsInteger := dsData.FieldByName('HOUSE_ID').AsInteger;
+        Transaction.StartTransaction;
+        ExecQuery;
+        if (not Eof) and (not FieldByName('CNT').IsNull) then
+          cnt := FieldByName('CNT').AsInteger;
+        Close;
+        Transaction.Commit;
+      finally
+        if assigned(Transaction) then
+          Transaction.Free;
+        Free;
+      end;
     end;
   except
     cnt := 0;

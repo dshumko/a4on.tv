@@ -326,7 +326,7 @@ var
     begin
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.Text := 'execute procedure Set_Prepay(:Customer_Id, :Prepay_Sum)';
         ParamByName('Prepay_Sum').value := psum; // v;
         ParamByName('Customer_Id').value := cid; // dsCustomers.FieldByName('customer_id').AsInteger;
@@ -335,6 +335,8 @@ var
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -394,7 +396,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'UPDATE customer set Secret = :pswd where Customer_Id = :CID';
       ParamByName('pswd').AsString := pswd;
       ParamByName('CID').AsInteger := dsCustomer['CUSTOMER_ID'];
@@ -403,6 +405,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -424,6 +428,8 @@ end;
 constructor TCustomerForm.CreateA(AOwner: TComponent; aCustomer: Integer; const Edit: Boolean = False);
 var
   CanEdit: Boolean;
+  FHideSurname: Boolean;
+  FHidePersonalData: Boolean;
 begin
   inherited Create(AOwner);
   FInEditState := Edit;
@@ -442,7 +448,14 @@ begin
     if not dsCustomer.FieldByName('ACCOUNT_NO').IsNull then
       Caption := Caption + ' ' + dsCustomer['ACCOUNT_NO'];
     if not dsCustomer.FieldByName('SURNAME').IsNull then
-      Caption := Caption + ' ' + dsCustomer['SURNAME'];
+    begin
+      FHidePersonalData := dmMain.AllowedAction(rght_Customer_PersonalData);
+      FHideSurname := (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
+      if not FHidePersonalData then
+        Caption := Caption + ' ' + dsCustomer['SURNAME']
+      else
+        Caption := Caption + ' ' + HideSurname(dsCustomer['SURNAME'], FHideSurname);
+    end;
 
     CreateCustomerPage(Edit and CanEdit);
     FPageList.Add(TapgCustomerSrv);
@@ -937,7 +950,7 @@ begin
   qry := TFIBQuery.Create(Nil);
   try
     qry.Database := dmMain.dbTV;
-    qry.Transaction := dmMain.trWriteQ;
+    qry.Transaction := dmMain.NewWriteTransaction;
     if pValid > -1 then
     begin
       qry.sql.Text := 'update customer c set c.Passport_Valid = :PV where c.Customer_Id = :CID';
@@ -961,6 +974,8 @@ begin
     qry.Close;
     qry.Transaction.Commit;
   finally
+    if Assigned(qry.Transaction) then
+      qry.Transaction.Free;
     qry.Free;
   end;
 end;

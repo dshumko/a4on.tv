@@ -11,14 +11,12 @@ object EPGSourceForm: TEPGSourceForm
   Font.Name = 'Tahoma'
   Font.Style = []
   KeyPreview = True
-  OldCreateOrder = True
   Position = poMainFormCenter
   ShowHint = True
   OnClose = FormClose
   OnCreate = FormCreate
   OnKeyDown = FormKeyDown
   OnShow = FormShow
-  PixelsPerInch = 96
   TextHeight = 13
   object Splitter1: TSplitter
     Left = 403
@@ -167,8 +165,8 @@ object EPGSourceForm: TEPGSourceForm
       Visible = False
     end
     object btnLoad: TButton
-      Left = 574
-      Top = 39
+      Left = 570
+      Top = 37
       Width = 180
       Height = 21
       Anchors = [akTop, akRight]
@@ -206,7 +204,6 @@ object EPGSourceForm: TEPGSourceForm
       Height = 13
       Align = alTop
       Caption = '  '#1058#1072#1073#1083#1080#1094#1072' '#1089#1086#1086#1090#1074#1077#1090#1089#1090#1074#1080#1081' '#1082#1072#1085#1072#1083#1086#1074
-      ExplicitWidth = 166
     end
     object DBGridEh1: TDBGridEh
       Left = 0
@@ -283,7 +280,6 @@ object EPGSourceForm: TEPGSourceForm
       Height = 13
       Align = alTop
       Caption = '  '#1058#1072#1073#1083#1080#1094#1072' '#1089#1086#1086#1090#1074#1077#1090#1089#1090#1074#1080#1081' '#1078#1072#1085#1088#1086#1074
-      ExplicitWidth = 162
     end
     object DBGridEh2: TDBGridEh
       Left = 0

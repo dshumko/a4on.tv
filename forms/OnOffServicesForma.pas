@@ -9,7 +9,7 @@ uses
   Data.DB,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.Mask, Vcl.ExtCtrls, Vcl.DBCtrls,
   OkCancel_frame, DBGridEh, DBCtrlsEh, DBLookupEh, FIBDataSet, FIBQuery, CnErrorProvider,
-  PrjConst, CnClasses;
+  PrjConst, CnClasses, FIBDatabase;
 
 type
   TOnOffServiceForm = class(TForm)
@@ -59,6 +59,7 @@ type
     srcWorker: TDataSource;
     chkFOwner: TDBCheckBoxEh;
     edtDogovor: TDBEditEh;
+    trWriteQ: TFIBTransaction;
     procedure dsServiceAfterOpen(DataSet: TDataSet);
     procedure dsOnOffServiceAfterOpen(DataSet: TDataSet);
     procedure luServiceChange(Sender: TObject);
@@ -186,7 +187,6 @@ begin
           Query.ParamByName('WORKER').AsString := lcbWorker.Text
         else
           Query.ParamByName('WORKER').Clear;
-        Query.Transaction := dmMain.trWriteQ;
 
         all := False;
 
@@ -216,6 +216,7 @@ begin
               Query.Transaction.Commit;
               CustomersForm.dsCustomers.Refresh;
             except
+              //
             end;
           end;
         end
@@ -312,7 +313,6 @@ begin
           Query.ParamByName('WORKER').AsString := lcbWorker.Text
         else
           Query.ParamByName('WORKER').Clear;
-        Query.Transaction := dmMain.trWriteQ;
 
         all := False;
 
@@ -437,8 +437,6 @@ begin
           Query.ParamByName('CONTR_N').Clear;
           Query.ParamByName('CONTR_DATE').Clear;
         end;
-
-        Query.Transaction := dmMain.trWriteQ;
 
         all := False;
 
@@ -571,7 +569,7 @@ begin
         Query.ParamByName('ACUSTOMER_ID').AsInteger := aCustomer_ID;
         Query.ParamByName('NOTICE').AsString := memNotice.Lines.Text;
         Query.ParamByName('ADATE').AsDate := eDate.value;
-        Query.Transaction := dmMain.trWriteQ;
+
         all := False;
 
         if Assigned(CustomersForm) then
@@ -936,7 +934,7 @@ begin
       ParamByName('DS').AsDate := eDate.value;
       ParamByName('SID').AsInteger := luService.value;
 
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       Transaction.StartTransaction;
       ExecQuery;
       while not eof do
@@ -977,13 +975,14 @@ begin
       ParamByName('SID').AsInteger := luService.value;
       ParamByName('PID').AsInteger := pid;
 
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       ExecQuery;
       i := FN('Result').AsInteger;
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then Transaction.Free;
       free;
     end
   end;

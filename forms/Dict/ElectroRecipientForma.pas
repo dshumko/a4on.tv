@@ -65,7 +65,7 @@ var
 implementation
 
 uses
-  DM, MAIN, System.DateUtils;
+  FIBQuery, DM, MAIN, System.DateUtils;
 
 {$R *.dfm}
 
@@ -121,16 +121,26 @@ begin
 
   if FCanEdit then
   begin
-    with dmMain.qRead do
-    begin;
-      sql.Clear;
-      sql.Text := 'select list(O_Name) EP from objects where O_Type = 76 and o_deleted = 0 and O_Numericfield = :O_ID';
-      ParamByName('O_ID').AsInteger := srcDataSource.DataSet['O_ID'];
-      Transaction.StartTransaction;
-      ExecQuery;
-      if not FN('EP').IsNull then
-        s := FN('EP').AsString;
-      Transaction.Commit;
+    with TFIBQuery.Create(Self) do
+    begin
+      try
+        DataBase := dmMain.dbTV;
+        Transaction := dmMain.NewReadTransaction;
+        sql.Clear;
+        sql.Text :=
+          'select list(O_Name) EP from objects where O_Type = 76 and o_deleted = 0 and O_Numericfield = :O_ID';
+        ParamByName('O_ID').AsInteger := srcDataSource.DataSet['O_ID'];
+        Transaction.StartTransaction;
+        ExecQuery;
+        if not FN('EP').IsNull then
+          s := FN('EP').AsString;
+        Close;
+        Transaction.Commit;
+      finally
+        if assigned(Transaction) then
+          Transaction.Free;
+        Free;
+      end;
     end;
 
     if s.IsEmpty then
@@ -181,13 +191,15 @@ begin
   AValues[3] := '';
   AValues[4] := '';
 
-  if InputQuery('Оплата', ['Дата платежа (д.м.г)', 'За месяц (1.м.г)', 'Оплачено кВт', 'Сумма оплаты', 'Примечание'], AValues,
+  if InputQuery('Оплата', ['Дата платежа (д.м.г)', 'За месяц (1.м.г)', 'Оплачено кВт', 'Сумма оплаты',
+    'Примечание'], AValues,
     function(const Values: array of string): Boolean
     var
       v: Double;
       d: TDateTime;
     begin
-      Result := TryStrToDate(Values[0], d) and TryStrToDate(Values[1], d) and TryStrToFloat(Values[2], v) and TryStrToFloat(Values[3], v);
+      Result := TryStrToDate(Values[0], d) and TryStrToDate(Values[1], d) and TryStrToFloat(Values[2], v) and
+        TryStrToFloat(Values[3], v);
     end) then
   begin
     fs.ShortDateFormat := 'dd.mm.yyyy';

@@ -636,7 +636,7 @@ object EPGViewForm: TEPGViewForm
       TabOrder = 2
       Visible = True
       OnChange = edStartDateChange
-      EditFormat = 'DD/MM/YYYY'
+      EditFormat = 'DD.MM.YYYY'
     end
     object edStartTime: TDBDateTimeEditEh
       Left = 179

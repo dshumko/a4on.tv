@@ -438,14 +438,14 @@ object RequestForm: TRequestForm
         Left = 0
         Top = 116
         Width = 874
-        Height = 172
+        Height = 192
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 2
         object Label5: TLabel
           Left = 0
           Top = 29
-          Width = 874
+          Width = 67
           Height = 13
           Align = alTop
           Caption = '  '#1055#1088#1080#1084#1077#1095#1072#1085#1080#1077
@@ -454,7 +454,7 @@ object RequestForm: TRequestForm
           Left = 0
           Top = 42
           Width = 874
-          Height = 130
+          Height = 150
           ScrollBars = ssVertical
           Align = alClient
           AutoSize = False
@@ -683,7 +683,7 @@ object RequestForm: TRequestForm
         Left = 0
         Top = 33
         Width = 874
-        Height = 255
+        Height = 275
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 1
@@ -821,7 +821,7 @@ object RequestForm: TRequestForm
           EditButtons = <>
           TabOrder = 0
           Visible = True
-          EditFormat = 'DD/MM/YY HH:NN'
+          EditFormat = 'DD.MM.YY HH:NN'
         end
         object edExExecutors: TDBEditEh
           Left = 406
@@ -845,7 +845,7 @@ object RequestForm: TRequestForm
       ImageIndex = 1
       object spl2: TSplitter
         Left = 0
-        Top = 217
+        Top = 237
         Width = 874
         Height = 3
         Cursor = crVSplit
@@ -855,7 +855,7 @@ object RequestForm: TRequestForm
         Left = 0
         Top = 0
         Width = 874
-        Height = 217
+        Height = 237
         Align = alClient
         BevelOuter = bvNone
         TabOrder = 0
@@ -913,7 +913,7 @@ object RequestForm: TRequestForm
             Visible = True
             OnEnter = deEndExecDateTimeEnter
             OnUpdateData = deEndExecDateTimeUpdateData
-            EditFormat = 'DD/MM/YY HH:NN'
+            EditFormat = 'DD.MM.YY HH:NN'
           end
           object cbResultExec: TDBComboBoxEh
             Left = 137
@@ -988,7 +988,7 @@ object RequestForm: TRequestForm
             Left = 0
             Top = 0
             Width = 100
-            Height = 162
+            Height = 182
             Align = alLeft
             BevelOuter = bvNone
             TabOrder = 0
@@ -1407,13 +1407,13 @@ object RequestForm: TRequestForm
       object spl1: TSplitter
         Left = 369
         Top = 0
-        Height = 288
+        Height = 308
       end
       object dbgPhotos: TDBGridEh
         Left = 24
         Top = 0
         Width = 345
-        Height = 288
+        Height = 308
         Align = alLeft
         AllowedOperations = [alopUpdateEh]
         DataSource = srcPhotos
@@ -1450,7 +1450,7 @@ object RequestForm: TRequestForm
         Left = 0
         Top = 0
         Width = 24
-        Height = 288
+        Height = 308
         Align = alLeft
         BevelOuter = bvNone
         TabOrder = 1
@@ -1459,7 +1459,7 @@ object RequestForm: TRequestForm
           308)
         object btnFileDel: TSpeedButton
           Left = 1
-          Top = 404
+          Top = 464
           Width = 22
           Height = 22
           Action = actFileDel
@@ -1543,7 +1543,7 @@ object RequestForm: TRequestForm
         Left = 0
         Top = 0
         Width = 26
-        Height = 288
+        Height = 308
         Align = alLeft
         BevelOuter = bvNone
         TabOrder = 0
@@ -1552,7 +1552,7 @@ object RequestForm: TRequestForm
           308)
         object btnDel1: TSpeedButton
           Left = 2
-          Top = 404
+          Top = 464
           Width = 22
           Height = 22
           Action = actMSGDel
@@ -1590,7 +1590,7 @@ object RequestForm: TRequestForm
           Left = 0
           Top = 107
           Width = 848
-          Height = 181
+          Height = 201
           Align = alClient
           ColumnDefValues.ToolTips = True
           Ctl3D = True
@@ -2776,7 +2776,6 @@ object RequestForm: TRequestForm
   end
   object trReadQ: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'

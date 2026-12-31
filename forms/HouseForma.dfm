@@ -449,7 +449,7 @@ object HouseForm: THouseForm
       TabOrder = 12
       Visible = True
       OnChange = edtinputChange
-      EditFormat = 'DD/MM/YYYY'
+      EditFormat = 'DD.MM.YYYY'
     end
     object edtRepair: TDBDateTimeEditEh
       Left = 117
@@ -464,7 +464,7 @@ object HouseForm: THouseForm
       EmptyDataInfo.Text = #1044#1072#1090#1072' '#1088#1077#1084#1086#1085#1090#1072
       TabOrder = 13
       Visible = True
-      EditFormat = 'DD/MM/YYYY'
+      EditFormat = 'DD.MM.YYYY'
     end
     object cbbSUBAREA: TDBLookupComboboxEh
       Left = 8

@@ -70,7 +70,8 @@ var
   errors: Boolean;
 begin
   errors := false;
-  if (edtName.Text = '') then begin
+  if (edtName.Text = '') then
+  begin
     errors := true;
     CnErrors.SetError(edtName, rsEmptyFieldError, iaMiddleLeft, bsNeverBlink);
   end
@@ -89,7 +90,8 @@ var
   sql: string;
 begin
 
-  if FResult_ID < 0 then begin
+  if FResult_ID < 0 then
+  begin
     // если отрицательное значение, то это тип
     sql := 'insert into Objects (O_Type, O_Name, O_Description, O_Deleted, O_Check, O_Numericfield)' + //
       'values (81, :O_Name, :O_Description, 0, :O_Check, :O_Numericfield)' + //
@@ -102,7 +104,7 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.trWriteQ;
+    fq.Transaction := dmMain.NewWriteTransaction;
     fq.sql.Text := sql;
 
     if FResult_ID > 0 then
@@ -129,6 +131,8 @@ begin
     fq.Close;
     fq.Transaction.Commit;
   finally
+    if assigned(fq.Transaction) then
+      fq.Transaction.free;
     fq.free;
   end;
 
@@ -140,7 +144,8 @@ var
   fq: TFIBQuery;
 begin
   FResult_ID := value;
-  if FResult_ID < 0 then begin
+  if FResult_ID < 0 then
+  begin
     FType_ID := -1 * FResult_ID;
     Exit;
   end;
@@ -148,19 +153,21 @@ begin
   fq := TFIBQuery.Create(Self);
   try
     fq.Database := dmMain.dbTV;
-    fq.Transaction := dmMain.GetTransactionForRead;
+    fq.Transaction := dmMain.NewReadTransaction;
     fq.sql.Text := 'select O_NAME, O_DESCRIPTION, O_Check, O_Numericfield from OBJECTS ' +
       ' where O_TYPE = 81 and O_ID = :O_ID';
 
     fq.ParamByName('O_ID').AsInteger := FResult_ID;
     fq.Transaction.StartTransaction;
     fq.ExecQuery;
-    if not fq.fn('O_NAME').IsNull then begin
+    if not fq.fn('O_NAME').IsNull then
+    begin
       edtName.Text := fq.fn('O_NAME').AsString;
       FType_ID := fq.fn('O_Numericfield').AsInteger;
       if not fq.fn('O_DESCRIPTION').IsNull then
         memNotice.Lines.Text := fq.fn('O_DESCRIPTION').AsString;
-      if not fq.fn('O_Check').IsNull then begin
+      if not fq.fn('O_Check').IsNull then
+      begin
         chkBid.Checked := pos('"bid"', fq.fn('O_Check').AsString) > 0;
         chkTask.Checked := pos('"task"', fq.fn('O_Check').AsString) > 0;
       end;
@@ -168,7 +175,8 @@ begin
     fq.Close;
     fq.Transaction.Commit;
   finally
-    if assigned(fq.Transaction) then fq.Transaction.Free;
+    if assigned(fq.Transaction) then
+      fq.Transaction.free;
     fq.free;
   end;
 

@@ -202,7 +202,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Clear;
       SQL.Add('execute block (WID D_INTEGER = :WID) returns ( CWHAT  D_Varchar10, CCOUNT d_INTEGER) as ');
       SQL.Add('begin ');
@@ -409,7 +409,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'delete from Wire_Point where WID = :WID and Node_Id = :Node_Id';
       ParamByName('WID').AsInteger := dsPoint['WID'];
       ParamByName('Node_Id').AsInteger := dsPoint['Node_Id'];
@@ -418,6 +418,7 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then Transaction.Free;
       Free;
     end;
   end;
@@ -457,7 +458,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'update Port set WID = null, WLABEL = null where WID = :WID ';
       if not dsPorts.FieldByName('Wlabel').IsNull then
       begin
@@ -470,6 +471,7 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then Transaction.Free;
       Free;
     end;
   end;

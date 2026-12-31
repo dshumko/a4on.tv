@@ -903,7 +903,7 @@ object CallCenterForm: TCallCenterForm
   end
   object trRead: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
+    Timeout = 0
     TRParams.Strings = (
       'read'
       'nowait'

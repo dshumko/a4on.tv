@@ -359,7 +359,7 @@ begin
   with TFIBQuery.Create(Application) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Clear;
       SQL.Add('update Recourse set Rq_Id = :Rq_Id where Rc_Id = :Rc_Id');
 
@@ -370,6 +370,8 @@ begin
       Close;
       Transaction.Commit;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 end;
@@ -850,7 +852,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Clear;
       SQL.Add('execute procedure Request_Add(:Rq_Type, :Rq_Customer, :Rq_Content, :Rq_Notice, :Rq_Plan_Date, :Rq_Time_From, :Rq_Time_To,');
       SQL.Add(':House_Id, :Flat_No, :Porch_N, :Floor_N, :Phone, :Rqtl_Id, :Door_Code, :Add_Info, :O_TYPE)');
@@ -972,7 +974,7 @@ begin
         innerQuery := TFIBQuery.Create(Nil);
         try
           innerQuery.DataBase := dmMain.dbTV;
-          innerQuery.Transaction := dmMain.GetTransactionForRead;
+          innerQuery.Transaction := dmMain.NewReadTransaction;
           innerQuery.SQL.Text := 'select coalesce(rt.rt_printform,'''') as printform ' +
             'from request_types rt inner join request r on (rt.rt_id = r.rq_type) where r.rq_id = :RQ_ID';
           innerQuery.ParamByName('RQ_ID').AsInteger := fRQ_ID;
@@ -982,7 +984,8 @@ begin
           innerQuery.Close;
           innerQuery.Transaction.Commit;
         finally
-          if assigned(innerQuery.Transaction) then innerQuery.Transaction.Free;
+          if Assigned(innerQuery.Transaction) then
+            innerQuery.Transaction.Free;
           innerQuery.Free;
         end;
 
@@ -1024,6 +1027,8 @@ begin
       end;
       vOpen := chkOpenBid.Checked;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 
@@ -1093,7 +1098,7 @@ begin
     with TFIBQuery.Create(Nil) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'select PORCH_N, FLOOR_N from HOUSEFLATS where HOUSE_ID = :HOUSE_ID and FLAT_NO = :FLAT_NO';
         ParamByName('flat_no').AsString := edFLAT_NO.Text;
         ParamByName('house_id').AsInteger := LupHOUSE.Value;
@@ -1106,7 +1111,8 @@ begin
         Close;
         Transaction.Commit;
       finally
-        if assigned(Transaction) then Transaction.Free;
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
   end;
@@ -1142,7 +1148,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := 'execute procedure Set_Flat_Pf(:House_Id, :Flat_No, :Porch_N, :Floor_N)';
         ParamByName('PORCH_N').AsString := EdPorch.Text;
         ParamByName('FLOOR_N').AsString := EdFloor.Text;
@@ -1153,6 +1159,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -1836,7 +1844,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text :=
           'execute procedure Customer_Contacts_Iu(:Customer_Id, :Cc_Value, :Cc_Type, :Cc_Notice, :Cc_Notify, null)';
         ParamByName('Customer_Id').AsInteger := FCustomerInfo.Customer_id;
@@ -1849,6 +1857,8 @@ begin
         Close;
         Transaction.Commit;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;

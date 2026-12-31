@@ -145,7 +145,7 @@ begin
       try
         i := -1;
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.GetTransactionForRead;
+        Transaction := dmMain.NewReadTransaction;
         SQL.Text := 'select c.customer_id from customer c where c.house_id = ' + IntToStr(LupHOUSE.Value);
         if not varIsNull(edtFLAT_NO.Value) then
           SQL.Add(' and c.flat_no =''' + edtFLAT_NO.Value + '''');
@@ -205,7 +205,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'SELECT Card_Id, Card_State, Expiration_Date, Card_Nominal FROM Cards_Prepay WHERE ';
       if aCard_ID = -1 then
       begin

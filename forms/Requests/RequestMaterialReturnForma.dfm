@@ -222,7 +222,6 @@ object RequestMaterialReturn: TRequestMaterialReturn
       'nowait'
       'rec_version'
       'read_committed')
-    TPBMode = tpbDefault
     Left = 116
     Top = 178
   end

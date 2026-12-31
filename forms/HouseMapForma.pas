@@ -8,6 +8,7 @@ uses
   Data.DB,
   Vcl.Graphics, Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.Mask, Vcl.ExtCtrls,
   DBCtrlsEh, FIBDataSet, PrjConst, A4onTypeUnit;
+
 type
 
   THouseMapForm = class(TForm)
@@ -210,7 +211,7 @@ begin
     with TFIBQuery.Create(Nil) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text :=
           'update HOUSE set MAP_FLATS = :MAP_FLATS, MAP_WIDTH = :MAP_WIDTH, MAP_HEIGHT = :MAP_HEIGHT where (HOUSE_ID = :HOUSE_ID)';
         ParamByName('MAP_FLATS').value := edtFC.value;
@@ -222,6 +223,8 @@ begin
         Transaction.Commit;
         Close;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
   end;

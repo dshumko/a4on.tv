@@ -203,7 +203,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Text := 'select w.Surname || coalesce('' ''||w.Firstname, '''') FIO , w.Ibname from worker w ' +
         'where not (w.Ibname is null) and (w.Working = 1) and w.Surname <> '''' order by 1';
       Transaction.StartTransaction;
@@ -220,8 +220,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) 
-      then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -294,7 +294,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Add('execute block (                                                                     ');
       SQL.Add('    TITLE     D_VARCHAR100 = :TITLE,                                              ');
       SQL.Add('    NOTICE    D_VARCHAR500 = :NOTICE,                                             ');
@@ -348,6 +348,8 @@ begin
       Transaction.Commit;
       allOk := true;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 
@@ -359,7 +361,7 @@ begin
       with TFIBQuery.Create(Nil) do
         try
           Database := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           SQL.Clear;
           SQL.Add('update Recourse set TASK_ID = :TASK_ID where Rc_Id = :Rc_Id');
           if (FType = 'AС') then
@@ -372,11 +374,13 @@ begin
           Close;
           Transaction.Commit;
         finally
+          if assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
     end;
 
-    if Assigned(FCallBackNew) then
+    if assigned(FCallBackNew) then
       FCallBackNew(FTaskId);
     Close;
   end;

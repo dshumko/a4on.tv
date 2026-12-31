@@ -514,7 +514,7 @@ begin
     fq := TFIBQuery.Create(self);
     try
       fq.Database := dmMain.dbTV;
-      fq.Transaction := dmMain.trWriteQ;
+      fq.Transaction := dmMain.NewWriteTransaction;
       fq.sql.Text := 'execute block (';
       fq.sql.Add('    NAME D_VARCHAR100 = :NAME,');
       fq.sql.Add('    JSON D_Blob1k = :JSON)');
@@ -537,6 +537,8 @@ begin
       fq.Close;
       fq.Transaction.Commit;
     finally
+      if assigned(fq.Transaction) then
+        fq.Transaction.Free;
       fq.Free;
     end;
   end;
@@ -568,7 +570,7 @@ begin
         try
           try
             q.Database := dmMain.dbTV;
-            q.Transaction := dmMain.GetTransactionForRead;
+            q.Transaction := dmMain.NewReadTransaction;
             q.sql.Text := memSQL.Lines.Text;
             q.Transaction.StartTransaction;
             q.ExecQuery;

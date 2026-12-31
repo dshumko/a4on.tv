@@ -38,13 +38,13 @@ object MaterialsForm: TMaterialsForm
     object Splitter2: TSplitter
       Left = 281
       Top = 0
-      Height = 219
+      Height = 199
     end
     object pnlMat: TPanel
       Left = 284
       Top = 0
       Width = 638
-      Height = 219
+      Height = 199
       Align = alClient
       BevelOuter = bvNone
       TabOrder = 1
@@ -137,7 +137,7 @@ object MaterialsForm: TMaterialsForm
       Left = 0
       Top = 0
       Width = 281
-      Height = 219
+      Height = 199
       Align = alLeft
       BevelOuter = bvNone
       TabOrder = 0
@@ -145,7 +145,7 @@ object MaterialsForm: TMaterialsForm
         Left = 0
         Top = 27
         Width = 281
-        Height = 192
+        Height = 172
         Align = alClient
         AllowedOperations = [alopUpdateEh]
         DataSource = srcMatGropups
@@ -2422,6 +2422,12 @@ object MaterialsForm: TMaterialsForm
   end
   object trRead: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
+    TRParams.Strings = (
+      'read'
+      'nowait'
+      'rec_version'
+      'read_committed')
+    TPBMode = tpbDefault
     Left = 501
     Top = 87
   end
@@ -2962,7 +2968,6 @@ object MaterialsForm: TMaterialsForm
   end
   object trReadDS: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'
@@ -3484,7 +3489,6 @@ object MaterialsForm: TMaterialsForm
   end
   object trReadQ: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
     TRParams.Strings = (
       'read'
       'nowait'

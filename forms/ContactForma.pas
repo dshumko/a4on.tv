@@ -256,7 +256,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Clear;
       sql.Add('select first 10 1 fnd, c.Customer_Id, c.Account_No, c.Debt_Sum, c.Cust_Code, c.Surname, c.Firstname, c.Midlename');
       sql.Add(', coalesce((select i.Cust_Code from customer i where i.Customer_Id = :CID), '''') OLD_CODE');
@@ -394,7 +394,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       sql.Clear;
 
       sql.Add('select d.Surname, d.Firstname, d.Midlename');

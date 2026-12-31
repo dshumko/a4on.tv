@@ -461,13 +461,15 @@ begin
       with TFIBQuery.Create(Nil) do
         try
           DataBase := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           SQL.Text := 'select Result from Cancel_Last_Subscribe_Action(:Subscr_Serv_Id)';
           ParamByName('Subscr_Serv_Id').Value := dsServices['Subscr_Serv_Id'];
           Transaction.StartTransaction;
           ExecQuery;
           Transaction.Commit;
         finally
+          if Assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
       dsServices.Refresh;

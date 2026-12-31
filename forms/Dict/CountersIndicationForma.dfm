@@ -36,6 +36,7 @@ object CountersIndicationForm: TCountersIndicationForm
     SumList.Active = True
     TabOrder = 0
     TitleParams.MultiTitle = True
+    OnGetCellParams = dbgCntGetCellParams
     Columns = <
       item
         CellButtons = <>
@@ -227,7 +228,7 @@ object CountersIndicationForm: TCountersIndicationForm
       Visible = True
       OnChange = edDateChange
       OnExit = edDateExit
-      EditFormat = 'DD/MM/YYYY'
+      EditFormat = 'DD.MM.YYYY'
     end
     object btnGet: TButton
       Left = 131

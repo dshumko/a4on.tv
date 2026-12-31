@@ -250,7 +250,7 @@ begin
     with TFIBQuery.Create(Self) do
       try
         Database := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         sql.text := 'update SUBSCR_SERV set NOTICE = :NOTICE where (Subscr_Serv_Id = :Subscr_Serv_Id)';
         ParamByName('NOTICE').Value := s;
         ParamByName('Subscr_Serv_Id').Value := dsServices.FieldByName('Subscr_Serv_Id').AsInteger;
@@ -260,7 +260,9 @@ begin
         Close;
         dsServices.Refresh;
       finally
-        free;
+        if assigned(Transaction) then
+          Transaction.Free;
+        Free;
       end;
   end;
 end;
@@ -479,7 +481,7 @@ begin
       begin
         try
           Database := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           sql.text := 'execute procedure Queue_Switch_Cancel(:c, :f, :t)';
           ParamByName('c').Value := dsServices.FieldByName('customer_id').AsInteger;
           ParamByName('f').Value := dsServices.FieldByName('SUBSCR_SERV_ID').AsInteger;
@@ -490,7 +492,9 @@ begin
           Close;
           dsServices.Refresh;
         finally
-          free;
+          if assigned(Transaction) then
+            Transaction.Free;
+          Free;
         end;
       end;
       dsServices.CloseOpen(true);
@@ -727,7 +731,7 @@ begin
   with TFIBQuery.Create(Self) do
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       sql.text := format('EXECUTE PROCEDURE FULL_RECALC_CUSTOMER(%d)',
         [FDataSource.DataSet.FieldByName('customer_id').AsInteger]);
@@ -736,7 +740,9 @@ begin
       EnableControls;
       UpdatePage;
     finally
-      free;
+      if assigned(Transaction) then
+        Transaction.Free;
+      Free;
       Screen.Cursor := Save_Cursor;
     end
 end;
@@ -821,7 +827,7 @@ begin
         dmMain.frxModalReport.FILENAME := dmMain.fdsLoadReport.FieldByName('REPORT_NAME').AsString;
         dmMain.frxModalReport.ReportOptions.Name := dmMain.frxModalReport.FILENAME;
       finally
-        Stream.free;
+        Stream.Free;
       end;
     end;
   finally

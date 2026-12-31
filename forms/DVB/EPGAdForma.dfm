@@ -262,7 +262,7 @@ object EPGAdForm: TEPGAdForm
         TabOrder = 0
         Visible = True
         OnChange = deSTART_DATEChange
-        EditFormat = 'DD/MM/YYYY'
+        EditFormat = 'DD.MM.YYYY'
       end
       object mmoDescription: TDBMemoEh
         Left = 73

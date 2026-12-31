@@ -13,7 +13,7 @@ uses
   PrjConst,
   EhLibVCL, DBGridEhGrouping, DynVarsEh, FIBQuery,
   VclTee.TeeGDIPlus, VclTee.TeEngine, VclTee.Series, VclTee.TeeProcs,
-  VclTee.Chart, amSplitter, PrnDbgeh;
+  VclTee.Chart, amSplitter, PrnDbgeh, CnClasses, FIBDatabase;
 
 type
   TRatesForm = class(TGridForm)
@@ -25,6 +25,7 @@ type
     lsEURO: TLineSeries;
     spl1: TSplitter;
     RUR: TLineSeries;
+    trWriteQ: TFIBTransaction;
     procedure FormClose(Sender: TObject; var Action: TCloseAction);
     procedure btnGetClick(Sender: TObject);
     procedure FormShow(Sender: TObject);
@@ -96,9 +97,8 @@ end;
 procedure TRatesForm.actDeleteExecute(Sender: TObject);
 begin
   inherited;
-  if MessageBoxW(Handle, 'Удалить запись', 'Удалить запись', MB_YESNO + MB_ICONQUESTION +
-    MB_DEFBUTTON2) = IDYES then
-      dsRates.Delete;
+  if MessageBoxW(Handle, 'Удалить запись', 'Удалить запись', MB_YESNO + MB_ICONQUESTION + MB_DEFBUTTON2) = IDYES then
+    dsRates.Delete;
 end;
 
 procedure TRatesForm.actEditExecute(Sender: TObject);
@@ -202,21 +202,24 @@ var
 begin
   inherited;
   dsd := Date() - 365;
-  qInsert.Transaction := dmMain.GetTransactionForRead;
-  qInsert.SQL.Text := 'select max(Rdate) md from rates';
-  qInsert.Transaction.StartTransaction;
-  qInsert.ExecQuery;
-  if (not qInsert.Eof) then
-  begin
-    if not qInsert.FieldByName('md').IsNull then
-      dsd := qInsert.FieldByName('md').AsDate;
+  qInsert.Transaction := dmMain.NewReadTransaction;
+  try
+    qInsert.SQL.Text := 'select max(Rdate) md from rates';
+    qInsert.Transaction.StartTransaction;
+    qInsert.ExecQuery;
+    if (not qInsert.Eof) then
+    begin
+      if not qInsert.FieldByName('md').IsNull then
+        dsd := qInsert.FieldByName('md').AsDate;
+    end;
+    qInsert.Close;
+    qInsert.Transaction.Commit;
+  finally
+    if assigned(qInsert.Transaction) then
+      qInsert.Transaction.Free;
   end;
-  qInsert.Close;
-  qInsert.Transaction.Commit;
-  if assigned(qInsert.Transaction) then qInsert.Transaction.Free;
 
-  qInsert.Transaction := dmMain.trWriteQ;
-
+  qInsert.Transaction := trWriteQ;
   DecodeDate(Date(), y, m, d);
   while dsd < Date() do
   begin
@@ -378,7 +381,7 @@ begin
 
     DrawChart;
   except
-  //
+    //
   end;
 end;
 

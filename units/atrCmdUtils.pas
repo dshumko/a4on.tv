@@ -12,6 +12,8 @@ function ShellExecute(const AWnd: HWND; const AOperation, AFileName: String; con
 function Ping(const host: string): string;
 procedure RunCmdWithOutInStrings(const CmdLine: AnsiString; ResLines: TStringList);
 function GetEnvVarValue(const VarName: string): string;
+function GetFileSizeWinAPI(const AFileName: string): Int64;
+
 {
   function ExecuteFile(FileName,StdInput: string;
   TimeOut: integer;
@@ -19,6 +21,9 @@ function GetEnvVarValue(const VarName: string): string;
 }
 
 implementation
+
+uses
+  System.IOUtils;
 
 function GetEnvVarValue(const VarName: string): string;
 var
@@ -159,6 +164,18 @@ begin
 {$WARN SYMBOL_PLATFORM ON}
   CloseHandle(PI.hThread);
   CloseHandle(PI.hProcess);
+end;
+
+function GetFileSizeWinAPI(const AFileName: string): Int64;
+var
+  Info: TWin32FileAttributeData;
+begin
+  if Not TFile.Exists(AFileName) then
+    Result := -1
+  else if GetFileAttributesEx(PChar(AFileName), GetFileExInfoStandard, @Info) then
+    Result := Int64(Info.nFileSizeLow) or (Int64(Info.nFileSizeHigh) shl 32)
+  else
+    Result := -1;
 end;
 
 {

@@ -1197,7 +1197,7 @@ begin
     end;
   except
     whereStr := '';
-    ShowMessage(rsErrorSetFilter);
+    ShowMessage(rsErrorSetEqFilte);
   end;
 
   if not whereStr.IsEmpty then

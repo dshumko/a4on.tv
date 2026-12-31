@@ -4,7 +4,7 @@ inherited RatesForm: TRatesForm
   Caption = #1050#1091#1088#1089#1099' '#1074#1072#1083#1102#1090
   ClientHeight = 399
   ClientWidth = 718
-  PixelsPerInch = 96
+  StyleElements = [seFont, seClient, seBorder]
   TextHeight = 13
   inherited splPG: TSplitter
     Width = 718
@@ -72,11 +72,7 @@ inherited RatesForm: TRatesForm
   inherited tlbMain: TToolBar
     Width = 718
     inherited ToolButton4: TToolButton
-      Left = 23
       Visible = False
-    end
-    inherited btnNew: TToolButton
-      Left = 0
     end
     inherited ToolButton6: TToolButton
       Visible = False
@@ -98,12 +94,12 @@ inherited RatesForm: TRatesForm
       Visible = False
     end
     object ToolButton19: TToolButton
-      Left = 178
+      Left = 186
       Top = 0
       Visible = False
     end
     object btnGet: TToolButton
-      Left = 201
+      Left = 209
       Top = 0
       Hint = #1055#1086#1083#1091#1095#1080#1090#1100' '#1082#1091#1088#1089#1099' '#1085#1072#1094'. '#1073#1072#1085#1082#1072
       Caption = 'btnGet'
@@ -113,6 +109,7 @@ inherited RatesForm: TRatesForm
   end
   inherited pnlEdit: TPanel
     Width = 718
+    StyleElements = [seFont, seClient, seBorder]
     inherited btnSaveLink: TBitBtn
       Width = 532
     end
@@ -144,6 +141,7 @@ inherited RatesForm: TRatesForm
     DefaultCanvas = 'TGDIPlusCanvas'
     ColorPaletteIndex = 13
     object lsUSD: TLineSeries
+      HoverElement = [heCurrent]
       Marks.Transparent = True
       SeriesColor = clGreen
       Title = 'USD'
@@ -159,6 +157,7 @@ inherited RatesForm: TRatesForm
       YValues.Order = loNone
     end
     object lsEURO: TLineSeries
+      HoverElement = [heCurrent]
       SeriesColor = 16744576
       Title = 'EURO'
       Brush.BackColor = clDefault
@@ -173,6 +172,7 @@ inherited RatesForm: TRatesForm
       YValues.Order = loNone
     end
     object RUR: TLineSeries
+      HoverElement = [heCurrent]
       Brush.BackColor = clDefault
       Pointer.HorizSize = 2
       Pointer.InflateMargins = True
@@ -208,9 +208,6 @@ inherited RatesForm: TRatesForm
       Caption = #1056#1077#1076#1072#1082#1090#1080#1088#1086#1074#1072#1090#1100
       Hint = #1056#1077#1076#1072#1082#1090#1080#1088#1086#1074#1072#1090#1100
       OnExecute = actEditExecute
-    end
-    inherited actQuickFilter: TAction
-      Hint = #1041#1099#1089#1090#1088#1099#1081' '#1092#1080#1083#1100#1090#1088
     end
   end
   inherited pmPopUp: TPopupMenu
@@ -271,7 +268,7 @@ inherited RatesForm: TRatesForm
     Top = 232
   end
   object qInsert: TFIBQuery
-    Transaction = dmMain.trWriteQ
+    Transaction = trWriteQ
     Database = dmMain.dbTV
     SQL.Strings = (
       
@@ -279,5 +276,17 @@ inherited RatesForm: TRatesForm
         'ur, :Usd) matching (Rdate, Cur)')
     Left = 232
     Top = 168
+  end
+  object trWriteQ: TFIBTransaction
+    DefaultDatabase = dmMain.dbTV
+    TimeoutAction = TACommit
+    TRParams.Strings = (
+      'write'
+      'nowait'
+      'rec_version'
+      'read_committed')
+    TPBMode = tpbDefault
+    Left = 233
+    Top = 224
   end
 end

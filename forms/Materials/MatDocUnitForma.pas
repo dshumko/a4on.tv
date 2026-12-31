@@ -314,7 +314,7 @@ begin
   q := TFIBQuery.Create(Nil);
   try
     q.Database := dmMain.dbTV;
-    q.Transaction := dmMain.GetTransactionForRead;
+    q.Transaction := dmMain.NewReadTransaction;
     q.sql.Text := 'select Notice from Get_Doc_Unit_Income(:M_Id, :Serial)';
 
     while not mtUnits.EOF do

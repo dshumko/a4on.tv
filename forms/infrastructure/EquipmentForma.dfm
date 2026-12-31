@@ -745,8 +745,8 @@ inherited EquipmentForm: TEquipmentForm
           StringDataType = fdtStringEh
           DisplayWidth = 20
         end
-        object CHECK_ADRESS: TMTNumericDataFieldEh
-          FieldName = 'CHECK_ADRESS'
+        object CHECK_ADDRESS: TMTNumericDataFieldEh
+          FieldName = 'CHECK_ADDRESS'
           NumericDataType = fdtIntegerEh
           AutoIncrement = False
           DefaultExpression = '0'

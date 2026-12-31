@@ -172,7 +172,7 @@ begin
     try
       SQL.Text := 'select PAYMENT_SRV, PAY_TYPE_STR, LCPS from PAYMENT where payment_id = :payment_id';
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       ParamByName('PAYMENT_ID').AsInt64 := FPayment_id;
       Transaction.StartTransaction;
       ExecQuery;
@@ -185,7 +185,8 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 end;
@@ -231,7 +232,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Clear;
       SQL.Add('update PAYMENT set               ');
       SQL.Add('  CUSTOMER_ID = :CUSTOMER_ID     ');
@@ -278,6 +279,8 @@ begin
       Transaction.Commit;
       Result := true;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 end;

@@ -280,7 +280,7 @@ begin
     Exit;
 
   if (dsDecoders.RecordCount = 0) or (dsDecoders.FieldByName('DEC_ID').IsNull) then
-    exit;
+    Exit;
 
   CanAdd := dmMain.AllowedAction(rght_Customer_full);
   Terminated := (not FDataSource.DataSet.FieldByName('VALID_TO').IsNull) and (FDataSource.DataSet['VALID_TO'] < Now());
@@ -295,7 +295,7 @@ begin
   begin
     if Terminated then
       ShowMessage(rsContractNotValid);
-    exit;
+    Exit;
   end;
 
   if not(FRghtFullAccess or FRghtAdd or FRghtEdit) then
@@ -381,7 +381,7 @@ begin
   with TFIBQuery.Create(Self) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       SQL.Text :=
         'insert into Tqueue ("ACTION", Hardware_Id, Card_Num_First) values (-2, :Hardware_Id, :Card_Num_First)';
@@ -393,6 +393,8 @@ begin
       dsDecoders['PAIRING'] := 1;
       dsDecoders.Post;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end
 end;
@@ -409,13 +411,15 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       SQL.Text := 'insert into Tqueue ("ACTION", Hardware_Id) values (-1, :Hardware_Id)';
       ParamByName('Hardware_Id').AsString := dsDecoders['DECODER_N'];
       ExecQuery;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -433,7 +437,7 @@ begin
     begin
     try
     DataBase := dmMain.dbTV;
-    Transaction := dmMain.trWriteQ;
+    Transaction := dmMain.GetTransationForWrite;
     SQL.Text := 'execute procedure Add_Single_Service(:P_Customer_Id, :P_Service_Id, :P_Units, :P_Date, :P_Notice)';
     ParamByName('P_Customer_Id').AsInteger := FDataSource.DataSet['CUSTOMER_ID'];
     ParamByName('P_Service_Id').AsInteger := i;
@@ -444,6 +448,7 @@ begin
     ExecQuery;
     Transaction.Commit;
     finally
+    if assigned(Transaction) then Transaction.Free;
     Free;
     end;
     end;

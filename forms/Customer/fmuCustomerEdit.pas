@@ -475,7 +475,7 @@ begin
       CnErrors.SetError(edFLOOR, 'Проверьте этаж, был: ' + FSavedFloor, iaTopCenter, bsNeverBlink);
 
     if not(Query.FN('ACCOUNT_NO').IsNull) then
-      ShowWarningMessage(rsSAME_ADRES + rsEOL + Format(rsCustomerInfo, [Query.FN('ACCOUNT_NO').AsString,
+      ShowWarningMessage(rsSAME_ADDRESS + rsEOL + Format(rsCustomerInfo, [Query.FN('ACCOUNT_NO').AsString,
         Query.FN('DOGOVOR_NO').AsString, Query.FN('FIO').AsString, Query.FN('DEBT_SUM').AsString,
         Query.FN('CUST_STATE_DESCR').AsString]));
     Query.Transaction.Commit;
@@ -877,7 +877,6 @@ var
   s: string;
   b: Boolean;
 begin
-  UpdateFloorPorch();
   // Владелец квартиры
   if (dmMain.GetSettingsValue('FLAT_OWNER') = '1') then
   begin
@@ -892,7 +891,9 @@ begin
     begin
       SaveFlatOwner;
     end
-  end;
+  end
+  else
+    UpdateFloorPorch();
 end;
 
 procedure TapgCustomerEdit.CloseData;
@@ -960,6 +961,8 @@ begin
     eMIDLENAME.Visible := FShowPersonalName;
     LabelF.Visible := FShowPersonalName;
 
+    lblDT.Visible := FShowPersonalData;
+    lcbDT.Visible := FShowPersonalData;
     edtPASSPORT_NUMBER.Visible := FShowPersonalData;
     LabelDN.Visible := FShowPersonalData;
     edRegistration.Visible := FShowPersonalData;
@@ -1363,7 +1366,7 @@ begin
       begin
         try
           DataBase := dmMain.dbTV;
-          Transaction := dmMain.trWriteQ;
+          Transaction := dmMain.NewWriteTransaction;
           SQL.Text := 'execute procedure Set_Flat_Pf(:House_Id, :Flat_No, :Porch_N, :Floor_N)';
           ParamByName('PORCH_N').Value := edPORCH.Text;
           ParamByName('FLOOR_N').Value := edFLOOR.Text;
@@ -1378,6 +1381,8 @@ begin
           FSavedFlat := eFLAT_NO.Text;
           FSavedHouseID := LupHOUSE_ID.Value;
         finally
+          if assigned(Transaction) then
+            Transaction.Free;
           Free;
         end;
       end;
@@ -1453,7 +1458,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
 
       oQuery.SQL.Clear;
       oQuery.SQL.Add('execute block (');
@@ -1476,6 +1481,8 @@ begin
       ExecQuery;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -1571,7 +1578,7 @@ begin
   AOwner := Self.Owner;
   mmMenu := AOwner.FindComponent('mmiCustomer');
 
-  if not Assigned(mmMenu) then
+  if not assigned(mmMenu) then
     Exit;
 
   if not(mmMenu is TMenuItem) then

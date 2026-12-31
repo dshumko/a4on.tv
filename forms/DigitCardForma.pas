@@ -72,7 +72,7 @@ begin
         with TFIBQuery.Create(dmMain) do
           try
             Database := dmMain.dbTV;
-            Transaction := dmMain.trWriteQ;
+            Transaction := dmMain.NewWriteTransaction;
             SQL.Text := 'insert into CUSTOMER_DECODERS (CUSTOMER_ID, DECODER_N, STB_N, NOTICE, TV_MODEL, TV_SOFT) ' +
               ' values (:CUSTOMER_ID, :DECODER_N, :STB_N, :NOTICE, :TV_MODEL, :TV_SOFT)';
             ParamByName('CUSTOMER_ID').AsInteger := pCUSTOMER_ID;
@@ -92,12 +92,14 @@ begin
             Transaction.Commit;
             Result := edtNumber.Text;
           finally
-            free;
+            if assigned(Transaction) then
+              Transaction.Free;
+            Free;
           end;
 
       end;
     finally
-      free;
+      Free;
     end;
 end;
 
@@ -114,7 +116,7 @@ begin
       with TFIBQuery.Create(dmMain) do
         try
           Database := dmMain.dbTV;
-          Transaction := dmMain.GetTransactionForRead;
+          Transaction := dmMain.NewReadTransaction;
           SQL.Text := 'select CUSTOMER_ID, DECODER_N, STB_N, NOTICE, TV_MODEL, TV_SOFT from ' +
             ' CUSTOMER_DECODERS where dec_id = :DEC_ID';
           ParamByName('DEC_ID').AsInteger := CUST_DEC_ID;
@@ -136,15 +138,16 @@ begin
           Close;
           Transaction.Commit;
         finally
-          if assigned(Transaction) then Transaction.Free;
-          free;
+          if assigned(Transaction) then
+            Transaction.Free;
+          Free;
         end;
       if ShowModal = mrOk then
       begin
         with TFIBQuery.Create(dmMain) do
           try
             Database := dmMain.dbTV;
-            Transaction := dmMain.trWriteQ;
+            Transaction := dmMain.NewWriteTransaction;
             SQL.Text := 'update CUSTOMER_DECODERS set DECODER_N = :DECODER_N, STB_N = :STB_N, NOTICE = :NOTICE ' +
               ' , TV_MODEL = :TV_MODEL, TV_SOFT = :TV_SOFT where (DEC_ID = :DEC_ID)';
             ParamByName('DEC_ID').AsInteger := CUST_DEC_ID;
@@ -167,11 +170,13 @@ begin
             Transaction.Commit;
             Result := True;
           finally
-            free;
+            if assigned(Transaction) then
+              Transaction.Free;
+            Free;
           end;
       end;
     finally
-      free;
+      Free;
     end;
 end;
 
@@ -247,7 +252,7 @@ begin
   with TFIBQuery.Create(dmMain) do
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Clear;
       SQL.Add('select ( select count(*) from EQUIPMENT_DVB e where e.EQ_N = :CARD_N                      ');
       SQL.Add('and ((e.Eq_State = 1)                                                                     ');
@@ -283,8 +288,9 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
-      free;
+      if assigned(Transaction) then
+        Transaction.Free;
+      Free;
     end;
 end;
 
@@ -299,7 +305,7 @@ begin
   with TFIBQuery.Create(dmMain) do
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.GetTransactionForRead;
+      Transaction := dmMain.NewReadTransaction;
       SQL.Clear;
       SQL.Add('select ( select count(*) from EQUIPMENT_DVB where EQ_TYPE <> 0 and EQ_N = :STB_N) as CN_EXISTS,');
       SQL.Add('  (select list(c.Account_No) from Customer_Decoders cd inner join customer c on (c.Customer_Id = cd.Customer_Id)');
@@ -328,8 +334,9 @@ begin
       Close;
       Transaction.Commit;
     finally
-      if assigned(Transaction) then Transaction.Free;
-      free;
+      if assigned(Transaction) then
+        Transaction.Free;
+      Free;
     end;
   btnOk.Enabled := btnOk.Enabled and Result;
 end;

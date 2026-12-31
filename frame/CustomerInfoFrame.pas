@@ -33,6 +33,7 @@ type
     FShowMoney: Boolean;
     FHidePersonalData: Boolean;
     FHidePersonalName: Boolean;
+    FHideSurname: Boolean;
     ci: TCustomerInfo;
     FHtmlForCID: Integer;
 {$IFDEF USE_PIXIE}
@@ -72,17 +73,17 @@ begin
   inherited;
   FFontSize := 8;
   FFontName := 'Tahoma';
-  if TryStrToInt(dmMain.GetIniValue('FFontSize'), i) then
+  if TryStrToInt(dmMain.GetIniValue('FONT_SIZE'), i) then
   begin
     FFontSize := i;
-    FFontName := dmMain.GetIniValue('FFontName');
+    FFontName := dmMain.GetIniValue('FONT_NAME');
   end;
   FRed_Sum := dmMain.GetSettingsValue('DOLG');
   FShowAsBalance := (dmMain.GetSettingsValue('SHOW_AS_BALANCE') = '1');
   FShowMoney := (dmMain.AllowedAction(rght_Customer_Debt)) or (dmMain.AllowedAction(rght_Customer_full));
   FHidePersonalData := dmMain.AllowedAction(rght_Customer_PersonalData);
   FHidePersonalName := dmMain.AllowedAction(rght_Customer_PersonalName);
-
+  FHideSurname :=  (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
   CreateHtmlView;
 end;
 
@@ -251,8 +252,8 @@ begin
   HtmlViewer.Parent := gbInfo;
   HtmlViewer.ParentCustomHint := False;
   HtmlViewer.BorderStyle := htNone;
-  HtmlViewer.DefFontName := 'Tahoma';
-  HtmlViewer.DefFontSize := 8;
+  HtmlViewer.DefFontName := FFontName;
+  HtmlViewer.DefFontSize := FFontSize;
   HtmlViewer.DefHotSpotColor := clBtnText;
   HtmlViewer.DefOverLinkColor := clBtnText;
   HtmlViewer.HistoryMaxCount := 0;
@@ -322,8 +323,7 @@ procedure TCustomerInfoFrm.SetCI(Value: TCustomerInfo);
 begin
   ci := Value;
   if FHidePersonalData or FHidePersonalName then
-    ci.FIO := HideFullName(ci.FIO, FHidePersonalData, FHidePersonalName);
-
+    ci.FIO := HideFullName(ci.FIO, FHidePersonalData, FHidePersonalName, FHideSurname);
   MakeHtml;
 end;
 

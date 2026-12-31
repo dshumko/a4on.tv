@@ -137,6 +137,7 @@ type
     FAsBalance: Boolean;
     FHidePersonalData: Boolean;
     FHidePersonalName: Boolean;
+    FHideSurname: Boolean;
     FDec: Integer;
     FHtml: string;
     FWkeHtml: Boolean;
@@ -168,8 +169,8 @@ type
     function GetParamValue(const param: string): string;
     procedure MemoAlign;
     procedure CopyHtmlAsText;
-    function GetOrderClause(grid: TCustomDBGridEh): string;
   public
+    function GetGridOrderClause(grid: TCustomDBGridEh): string;
     procedure InitForm; override;
     procedure OpenData; override;
     procedure CloseData; override;
@@ -240,6 +241,7 @@ begin
   FVisibleSum := (dmMain.AllowedAction(rght_Customer_Debt)) or (dmMain.AllowedAction(rght_Customer_full));
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
+  FHideSurname := (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
   // просмотр сумм
   FAsBalance := (dmMain.GetSettingsValue('SHOW_AS_BALANCE') = '1'); // пеня
   FDec := dmMain.GetSettingsValue('FEE_ROUND');
@@ -384,7 +386,7 @@ begin
     begin
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := 'UPDATE Customer SET Notice = :Notice WHERE (Customer_Id = :Customer_Id)';
         ParamByName('Notice').AsString := s;
         ParamByName('Customer_Id').AsInt64 := FDataSource.DataSet['Customer_id'];
@@ -393,6 +395,8 @@ begin
         Transaction.Commit;
         UpdatePage;
       finally
+        if Assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
     end;
@@ -451,7 +455,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       Transaction.StartTransaction;
       // передаем два нула, чтоб пересчитать все периоды абонента
       SQL.Text := 'EXECUTE PROCEDURE FULL_RECALC_CUSTOMER(:CUST, null, null)';
@@ -460,6 +464,8 @@ begin
       Transaction.Commit;
       UpdatePage;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -481,13 +487,13 @@ begin
 
   if (not dsContacts.Active) then
   begin
-    s := GetOrderClause(dbgrdhContacts);
+    s := GetGridOrderClause(dbgrdhContacts);
     dsContacts.OrderClause := s;
     dsContacts.Open;
   end;
 end;
 
-function TapgCustomerInfo.GetOrderClause(grid: TCustomDBGridEh): string;
+function TapgCustomerInfo.GetGridOrderClause(grid: TCustomDBGridEh): string;
 var
   s: string;
   i, J: Integer;
@@ -736,7 +742,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'update Customer_Contacts set Cc_Notify = iif(Cc_Value = :Cc_Value, 1, 0) ' +
         ' where (Customer_Id = :Customer_Id) and (Cc_Type = :Cc_Type)';
       ParamByName('Customer_Id').AsInt64 := dsContacts['Customer_id'];
@@ -747,6 +753,8 @@ begin
       Transaction.Commit;
       UpdatePage;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -779,7 +787,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'update Customer_Contacts set Cc_Notify = 0 ' +
         ' where (Customer_Id = :Customer_Id) and (Cc_Type = :Cc_Type) and (Cc_Value = :Cc_Value)';
       ParamByName('Customer_Id').AsInt64 := dsContacts['Customer_id'];
@@ -790,6 +798,8 @@ begin
       Transaction.Commit;
       UpdatePage;
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -1010,7 +1020,7 @@ begin
         if ((s = 'PASSPORT_NUMBER') or (s = 'PASSPORT_REGISTRATION') or (s = 'BIRTHDAY')) then
           v := ''
         else if (s = 'SURNAME') then
-          v := HideSurname(v);
+          v := HideSurname(v, FHideSurname);
       end;
 
       if (FHidePersonalName) then

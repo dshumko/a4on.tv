@@ -55,7 +55,7 @@ var
 implementation
 
 uses
-  DM, MAIN;
+  FIBQuery, DM, MAIN;
 
 {$R *.dfm}
 
@@ -83,22 +83,30 @@ begin
   else
   begin
     try
-      with dmMain.qRead do
+      with TFIBQuery.Create(Self) do
       begin
-        SQL.Clear;
-        SQL.Add('select 1 CNT from Rdb$Database where');
-        SQL.Add(' exists(select first 1 m.Wh_Id from MATERIALS_REMAIN m where m.Wh_Id = :WH)');
-        SQL.Add(' or (exists(select first 1 m.Wh_Id from MATERIAL_DOCS m where m.Wh_Id = :WH))');
-        SQL.Add(' or (exists(select first 1 m.Wh_Id from MATERIAL_DOCS m where m.From_Wh = :WH))');
-        SQL.Add(' or (exists(select first 1 m.Wh_Id from REQUEST_MATERIALS m where m.Wh_Id = :WH))');
-        SQL.Add(' or (exists(select first 1 m.Wh_Id from REQUEST_MATERIALS_RETURN m where m.Wh_Id = :WH))');
-        ParamByName('WH').AsInteger := srcDataSource.DataSet['O_ID'];
-        Transaction.StartTransaction;
-        ExecQuery;
-        if not FN('CNT').IsNull then
-          i := FN('CNT').AsInteger;
-        Close;
-        Transaction.Commit;
+        try
+          DataBase := dmMain.dbTV;
+          Transaction := dmMain.NewReadTransaction;
+          SQL.Clear;
+          SQL.Add('select 1 CNT from Rdb$Database where');
+          SQL.Add(' exists(select first 1 m.Wh_Id from MATERIALS_REMAIN m where m.Wh_Id = :WH)');
+          SQL.Add(' or (exists(select first 1 m.Wh_Id from MATERIAL_DOCS m where m.Wh_Id = :WH))');
+          SQL.Add(' or (exists(select first 1 m.Wh_Id from MATERIAL_DOCS m where m.From_Wh = :WH))');
+          SQL.Add(' or (exists(select first 1 m.Wh_Id from REQUEST_MATERIALS m where m.Wh_Id = :WH))');
+          SQL.Add(' or (exists(select first 1 m.Wh_Id from REQUEST_MATERIALS_RETURN m where m.Wh_Id = :WH))');
+          ParamByName('WH').AsInteger := srcDataSource.DataSet['O_ID'];
+          Transaction.StartTransaction;
+          ExecQuery;
+          if not FN('CNT').IsNull then
+            i := FN('CNT').AsInteger;
+          Close;
+          Transaction.Commit;
+        finally
+          if assigned(Transaction) then
+            Transaction.Free;
+          Free;
+        end;
       end
     except
       i := 1

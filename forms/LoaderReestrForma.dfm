@@ -397,7 +397,7 @@ object LoaderReestrForm: TLoaderReestrForm
             CellButtons = <>
             DynProps = <>
             EditButtons = <>
-            FieldName = 'pAdress'
+            FieldName = 'pAddress'
             Footers = <>
             Title.Caption = #1040#1076#1088#1077#1089'|'#1080#1079' '#1092#1072#1081#1083#1072
             Title.TitleButton = True
@@ -407,7 +407,7 @@ object LoaderReestrForm: TLoaderReestrForm
             CellButtons = <>
             DynProps = <>
             EditButtons = <>
-            FieldName = 'dbAdress'
+            FieldName = 'dbAddress'
             Footers = <>
             Title.Caption = #1040#1076#1088#1077#1089'|'#1080#1079' '#1041#1044
             Title.TitleButton = True
@@ -473,7 +473,7 @@ object LoaderReestrForm: TLoaderReestrForm
           object Label1: TLabel
             Left = 0
             Top = 0
-            Width = 61
+            Width = 213
             Height = 13
             Align = alTop
             Caption = #1055#1088#1080#1084#1077#1095#1072#1085#1080#1077
@@ -603,7 +603,7 @@ object LoaderReestrForm: TLoaderReestrForm
       '    C.Surname||'#39' '#39'||coalesce(C.Initials,'#39#39') as FIO,'
       
         '    s.Street_Name||'#39' '#39'||s.Street_Short||'#39' '#1076'.'#39'||h.House_No||Coale' +
-        'sce('#39' '#1082#1074'.'#39'||C.Flat_No,'#39#39') as ADRES'
+        'sce('#39' '#1082#1074'.'#39'||C.Flat_No,'#39#39') as ADDRESS'
       'FROM Customer C'
       '      INNER JOIN HOUSE h ON (C.House_Id = h.House_Id)'
       '      inner join street s  on (S.STREET_ID = h.STREET_ID)'
@@ -716,11 +716,11 @@ object LoaderReestrForm: TLoaderReestrForm
     Left = 688
     Top = 76
   end
-  object qFindCustomerForAdres: TFIBQuery
+  object qFindCustomerForAddress: TFIBQuery
     Transaction = trReadQ
     Database = dmMain.dbTV
     SQL.Strings = (
-      'SELECT '
+      'SELECT'
       '    C.Customer_Id,'
       '    C.Account_No,'
       '    C.Cust_Code,'
@@ -728,7 +728,7 @@ object LoaderReestrForm: TLoaderReestrForm
       '    C.Surname||'#39' '#39'||coalesce(C.Initials,'#39#39') as FIO,'
       
         '    s.Street_Name ||'#39' '#1076'.'#39'||h.House_No||Coalesce('#39' '#1082#1074'.'#39'||C.Flat_N' +
-        'o,'#39#39') as ADRES'
+        'o,'#39#39') as ADDRESS'
       'FROM Customer C'
       '   INNER JOIN HOUSE h ON (C.House_Id = h.House_Id)'
       '     INNER JOIN Street S on (s.Street_Id = h.Street_Id)'
@@ -792,10 +792,10 @@ object LoaderReestrForm: TLoaderReestrForm
           DisplayLabel = 'pDate'
           DisplayWidth = 10
         end
-        object pAdress: TMTStringDataFieldEh
-          FieldName = 'pAdress'
+        object pAddress: TMTStringDataFieldEh
+          FieldName = 'pAddress'
           StringDataType = fdtStringEh
-          DisplayLabel = 'pAdress'
+          DisplayLabel = 'pAddress'
           DisplayWidth = 255
           Size = 255
           Transliterate = True
@@ -816,10 +816,10 @@ object LoaderReestrForm: TLoaderReestrForm
           Size = 255
           Transliterate = True
         end
-        object dbAdress: TMTStringDataFieldEh
-          FieldName = 'dbAdress'
+        object dbAddress: TMTStringDataFieldEh
+          FieldName = 'dbAddress'
           StringDataType = fdtStringEh
-          DisplayLabel = 'dbAdress'
+          DisplayLabel = 'dbAddress'
           DisplayWidth = 255
           Size = 255
           Transliterate = True
@@ -992,7 +992,7 @@ object LoaderReestrForm: TLoaderReestrForm
         Precision = 15
       end
       item
-        Name = 'ADRESS'
+        Name = 'ADDRESS'
         DataType = ftInteger
         Precision = 15
       end
@@ -1076,7 +1076,7 @@ object LoaderReestrForm: TLoaderReestrForm
         Size = 31
       end
       item
-        Name = 'DBF_ADRES'
+        Name = 'DBF_ADDRESS'
         DataType = ftString
         Size = 31
       end
@@ -1322,11 +1322,11 @@ object LoaderReestrForm: TLoaderReestrForm
           currency = False
           Precision = 15
         end
-        object ADRESS: TMTNumericDataFieldEh
-          FieldName = 'ADRESS'
+        object ADDRESS: TMTNumericDataFieldEh
+          FieldName = 'ADDRESS'
           NumericDataType = fdtIntegerEh
           AutoIncrement = False
-          DisplayLabel = 'ADRESS'
+          DisplayLabel = 'ADDRESS'
           DisplayWidth = 10
           currency = False
           Precision = 15
@@ -1462,10 +1462,10 @@ object LoaderReestrForm: TLoaderReestrForm
           Size = 31
           Transliterate = True
         end
-        object DBF_ADRES: TMTStringDataFieldEh
-          FieldName = 'DBF_ADRES'
+        object DBF_ADDRESS: TMTStringDataFieldEh
+          FieldName = 'DBF_ADDRESS'
           StringDataType = fdtStringEh
-          DisplayLabel = 'DBF_ADRES'
+          DisplayLabel = 'DBF_ADDRESS'
           DisplayWidth = 31
           Size = 31
           Transliterate = True
@@ -1632,7 +1632,7 @@ object LoaderReestrForm: TLoaderReestrForm
       '    C.Surname||'#39' '#39'||coalesce(C.Initials,'#39#39') as FIO,'
       
         '    s.Street_Name||'#39' '#39'||s.Street_Short||'#39' '#1076'.'#39'||h.House_No||Coale' +
-        'sce('#39' '#1082#1074'.'#39'||C.Flat_No,'#39#39') as ADRES'
+        'sce('#39' '#1082#1074'.'#39'||C.Flat_No,'#39#39') as ADDRESS'
       'FROM Customer C'
       '      INNER JOIN HOUSE h ON (C.House_Id = h.House_Id)'
       '      inner join street s  on (S.STREET_ID = h.STREET_ID)'

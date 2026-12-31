@@ -838,7 +838,7 @@ begin
   begin
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'INSERT INTO Channels_In_Servce (Srv_Id, Ch_Id, On_Off) VALUES (:Srv_Id, :Ch_Id, :Channel_On)';
       ParamByName('srv_id').Value := dsServices['SERVICE_ID'];
       ParamByName('Ch_Id').Value := dsC['Ch_Id'];
@@ -851,6 +851,8 @@ begin
       dsC.CloseOpen(True);
       dsC.GotoBookmark(bm);
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
   end;
@@ -870,7 +872,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'DELETE FROM Channels_In_Servce WHERE Srv_Id = :Srv_Id AND Ch_Id = :Ch_Id and On_Off = :Channel_On;';
       ParamByName('srv_id').Value := dsServices['SERVICE_ID'];
       ParamByName('Ch_Id').Value := dsSC['Ch_Id'];
@@ -881,6 +883,8 @@ begin
       dsSC.CloseOpen(True);
       dsC.CloseOpen(True);
     finally
+      if Assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 end;

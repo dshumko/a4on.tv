@@ -219,6 +219,7 @@ type
     fSelectedRow: Integer; // число помеченных строк
     FullAccess: Boolean; // полный доступ
     FHidePersonalData: Boolean;
+    FHideSurname: Boolean;
     FHidePersonalName: Boolean;
     CE: Boolean; // может изменять результат выполнения
     CC: Boolean; // может закрыть заявку
@@ -1042,7 +1043,7 @@ begin
     with TFIBQuery.Create(Nil) do
       try
         DataBase := dmMain.dbTV;
-        Transaction := dmMain.trWriteQ;
+        Transaction := dmMain.NewWriteTransaction;
         SQL.Text := 'execute procedure Request_Close_as(:P_REQUEST, :P_AS)';
         if (Grid.SelectedRows.Count = 0) then
         begin
@@ -1067,6 +1068,8 @@ begin
         Grid.DataSource.DataSet.Close;
         Grid.DataSource.DataSet.Open;
       finally
+        if assigned(Transaction) then
+          Transaction.Free;
         Free;
       end;
   end;
@@ -1169,7 +1172,7 @@ end;
 
 procedure TRequestsForm.actPlanerExecute(Sender: TObject);
 begin
-  if Not Assigned(ReqPlanerForm) then
+  if Not assigned(ReqPlanerForm) then
     ReqPlanerForm := TReqPlanerForm.Create(Application);
   ReqPlanerForm.Show;
 end;
@@ -1645,19 +1648,19 @@ end;
 procedure TRequestsForm.dbgExecColumns15GetCellParams(Sender: TObject; EditMode: Boolean; Params: TColCellParamsEh);
 begin
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TRequestsForm.dbgGiveColumns13GetCellParams(Sender: TObject; EditMode: Boolean; Params: TColCellParamsEh);
 begin
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TRequestsForm.dbgGridColumns14GetCellParams(Sender: TObject; EditMode: Boolean; Params: TColCellParamsEh);
 begin
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TRequestsForm.dbgGridDataGroupGetRowText(Sender: TCustomDBGridEh; GroupDataTreeNode: TGroupDataTreeNodeEh;
@@ -1695,7 +1698,7 @@ end;
 procedure TRequestsForm.dbgPlanColumns13GetCellParams(Sender: TObject; EditMode: Boolean; Params: TColCellParamsEh);
 begin
   if (FHidePersonalData or FHidePersonalName) and (not Params.Text.IsEmpty) then
-    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName);
+    Params.Text := HideFullName(Params.Text, FHidePersonalData, FHidePersonalName, FHideSurname);
 end;
 
 procedure TRequestsForm.dbGridGetFooterParams(Sender: TObject; DataCol, Row: Integer; Column: TColumnEh; AFont: TFont;
@@ -1743,6 +1746,7 @@ begin
       3:
         dsAll.ParamByName('SQL_FILTER').value := filter;
     end;
+
     try
       Grid.DataSource.DataSet.Open;
     except
@@ -1753,12 +1757,11 @@ begin
     mtGive.Active := dbgGive.DataGrouping.Active and (pgcGrids.ActivePage = tsGive);
     mtAll.Active := dbgGrid.DataGrouping.Active and (pgcGrids.ActivePage = tsAll);
     mtExec.Active := dbgExec.DataGrouping.Active and (pgcGrids.ActivePage = tsExec);
-    try
-      frmWorks.dsReqWorks.Active := (pgcGrids.ActivePage = tsExec);
-      frmReqMaterials.dsReqMaterials.Active := (pgcGrids.ActivePage = tsExec);
-    finally
 
-    end;
+
+    frmWorks.dsReqWorks.Active := (pgcGrids.ActivePage = tsExec);
+    frmReqMaterials.dsReqMaterials.Active := (pgcGrids.ActivePage = tsExec);
+
     dbGridSortMarkingChanged(Grid);
     Grid.DataSource.DataSet.First;
 
@@ -1877,7 +1880,7 @@ begin
           end;
           if ShowToolTips then
           begin
-            if (not Assigned((Components[i] as TDBGridEh).OnDataHintShow)) then
+            if (not assigned((Components[i] as TDBGridEh).OnDataHintShow)) then
               (Components[i] as TDBGridEh).OnDataHintShow := A4MainForm.dbGridEhDataHintShow;
             (Components[i] as TDBGridEh).ShowHint := true;
             for c := 0 to (Components[i] as TDBGridEh).Columns.Count - 1 do
@@ -1932,6 +1935,7 @@ begin
   FullAccess := dmMain.AllowedAction(rght_Request_full);
   FHidePersonalData := (dmMain.AllowedAction(rght_Customer_PersonalData));
   FHidePersonalName := (dmMain.AllowedAction(rght_Customer_PersonalName));
+  FHideSurname := (dmMain.GetSettingsValue('HIDE_SURNAME') = '1');
   // (50, 'ПОЛНЫЙ ДОСТУП', 'ЗАЯВКИ', 'Полный доступ');
   CE := dmMain.AllowedAction(rght_Request_edit);
   // (52, 'РЕДАКТИРОВАНИЕ', 'ЗАЯВКИ', 'Редактирование заявки');
@@ -2091,7 +2095,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'execute procedure REQUESTGIVE(:P_REQUEST, :P_DATE, :WORKGROUP, :WORKERS)';
       ParamByName('P_REQUEST').AsInt64 := req_id;
       ParamByName('P_DATE').AsDateTime := date;
@@ -2104,6 +2108,8 @@ begin
       ExecProc;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 end;
@@ -2113,7 +2119,7 @@ begin
   with TFIBQuery.Create(Nil) do
     try
       DataBase := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       SQL.Text := 'execute procedure REQUESTMOVE(:P_REQUEST, :P_DATE)';
       ParamByName('P_REQUEST').AsInt64 := req_id;
       ParamByName('P_DATE').AsDate := date;
@@ -2121,6 +2127,8 @@ begin
       ExecProc;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then
+        Transaction.Free;
       Free;
     end;
 end;

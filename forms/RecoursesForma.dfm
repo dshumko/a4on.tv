@@ -4,12 +4,9 @@ inherited RecoursesForm: TRecoursesForm
   ClientWidth = 852
   StyleElements = [seFont, seClient, seBorder]
   OnActivate = FormActivate
-  ExplicitWidth = 868
-  ExplicitHeight = 342
   TextHeight = 13
   inherited splPG: TSplitter
     Width = 852
-    ExplicitWidth = 739
   end
   inherited dbGrid: TDBGridEh
     Width = 852
@@ -262,7 +259,6 @@ inherited RecoursesForm: TRecoursesForm
   end
   inherited tlbMain: TToolBar
     Width = 852
-    ExplicitWidth = 852
     object btnDateFilter: TToolButton
       Left = 186
       Top = 0
@@ -305,14 +301,11 @@ inherited RecoursesForm: TRecoursesForm
   inherited pnlEdit: TPanel
     Width = 852
     StyleElements = [seFont, seClient, seBorder]
-    ExplicitWidth = 852
     inherited btnSaveLink: TBitBtn
       Width = 364
-      ExplicitWidth = 364
     end
     inherited btnCancelLink: TBitBtn
       Left = 455
-      ExplicitLeft = 455
     end
   end
   inherited srcDataSource: TDataSource

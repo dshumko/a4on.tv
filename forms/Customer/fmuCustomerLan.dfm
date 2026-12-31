@@ -810,7 +810,7 @@ object apgCustomerLan: TapgCustomerLan
   end
   object trReadQ: TFIBTransaction
     DefaultDatabase = dmMain.dbTV
-    Timeout = 36000000
+    Timeout = 0
     TRParams.Strings = (
       'read'
       'nowait'

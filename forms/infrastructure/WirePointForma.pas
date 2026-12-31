@@ -152,7 +152,7 @@ begin
   begin
     try
       Database := dmMain.dbTV;
-      Transaction := dmMain.trWriteQ;
+      Transaction := dmMain.NewWriteTransaction;
       sql.Text := 'update or insert into Wire_Point (Wid, Node_Id, Meters, Notice)';
       sql.Add('values (:Wid, :Node_Id, :Meters, :Notice)');
       sql.Add('matching (Wid, Node_Id)');
@@ -166,6 +166,7 @@ begin
       ExecQuery;
       Transaction.Commit;
     finally
+      if assigned(Transaction) then Transaction.Free;
       free;
     end;
   end;
